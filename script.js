@@ -167,6 +167,7 @@ const levelsData = {
 };
 
 const subjectsData = {
+    cp: ["Maths"],
     seconde: ["Maths", "Physique-Chimie"],
     premiere: ["Maths", "Physique-Chimie"],
     terminale: ["Maths", "Physique-Chimie"],
@@ -296,7 +297,9 @@ function updateFloatingCalcVisibility() {
     const currentSub = normalizeSubject(state.currentSubject);
 
     // Si on est dans une matière scientifique ET qu'on n'est pas sur l'accueil
-    if (currentSub && SUBJECTS_WITH_CALC.includes(currentSub)) {
+    // Pas de calculatrice en primaire : les élèves calculent de tête
+    const isPrimaire = (levelsData.primaire || []).some(c => c.code === state.currentClassCode);
+    if (currentSub && SUBJECTS_WITH_CALC.includes(currentSub) && !isPrimaire) {
         btn.style.display = 'flex';
     } else {
         btn.style.display = 'none';
