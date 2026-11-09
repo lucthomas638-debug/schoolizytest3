@@ -128,38 +128,6 @@ function renderFamilyPrice() {
         : `Avec un seul enfant, l'Izy Pass Premium (${PREMIUM_PRICE} €) reste moins cher.`;
 }
 
-/* --- POMODORO : AU CENTRE DE LA BARRE QUAND IL Y A LA PLACE ---
-   On essaie de le placer exactement au milieu. S'il risque de recouvrir un élément (logo,
-   « Offres », liens du menu) une fois ouvert, on le place plutôt au milieu de l'espace libre
-   entre « Offres » et le menu. Recalculé au chargement, au redimensionnement et à la connexion. */
-const POMO_OPEN_WIDTH = 230; // largeur du minuteur ouvert (icône + chrono + boutons) + marge
-
-function placePomodoro() {
-    const nav = document.querySelector('nav');
-    const pomo = $('pomo-container');
-    if (!nav || !pomo) return;
-
-    nav.classList.add('pomo-center');
-    const box = nav.getBoundingClientRect();
-    const center = box.left + box.width / 2;
-    const half = POMO_OPEN_WIDTH / 2;
-
-    const blocked = [...nav.querySelectorAll('.logo, .nav-offres-badge, .nav-links li, .nav-icon-btn')]
-        .filter(el => el.offsetParent && getComputedStyle(el).display !== 'none')
-        .some(el => {
-            const r = el.getBoundingClientRect();
-            return r.right > center - half && r.left < center + half;
-        });
-
-    nav.classList.toggle('pomo-center', !blocked);
-}
-
-let pomoPlaceFrame = null;
-function schedulePlacePomodoro() {
-    cancelAnimationFrame(pomoPlaceFrame);
-    pomoPlaceFrame = requestAnimationFrame(placePomodoro);
-}
-
 /* --- MENU MOBILE --- */
 function toggleMobileMenu(force) {
     const header = document.querySelector('header');
@@ -2794,11 +2762,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if ($('auth-form-box')) setAuthMode('signup');
 
 
-    // Pomodoro : position selon la place disponible (et quand la police est chargée)
-    placePomodoro();
-    window.addEventListener('resize', schedulePlacePomodoro);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedulePlacePomodoro);
-
     // Menu mobile : se ferme avec Échap ou en cliquant ailleurs
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { toggleMobileMenu(false); const m = $('consent-modal'); if (m) m.style.display = 'none'; } });
     document.addEventListener('click', (e) => {
@@ -3213,7 +3176,7 @@ sb.auth.onAuthStateChange((event, session) => {
             // Mise à jour de l'interface avec sécurité (if exist)
             if (navAuth) navAuth.style.display = 'none';
             if (navUser) navUser.style.display = 'flex'; 
-            if (navLogout) navLogout.style.display = 'block';
+            if (navLogout) navLogout.style.display = 'flex'; // flex : centre l'icône dans le rond
             
         } else {
             // Mode déconnecté
@@ -3223,8 +3186,6 @@ sb.auth.onAuthStateChange((event, session) => {
             if (navUser) navUser.style.display = 'none';
             if (navLogout) navLogout.style.display = 'none';
         }
-        // Le menu a changé de largeur (prénom, Déconnexion...) : on replace le minuteur
-        schedulePlacePomodoro();
     }, 10);
 });
 
