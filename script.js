@@ -128,6 +128,38 @@ function renderFamilyPrice() {
         : `Avec un seul enfant, l'Izy Pass Premium (${PREMIUM_PRICE} €) reste moins cher.`;
 }
 
+/* --- POMODORO : AU CENTRE DE LA BARRE QUAND IL Y A LA PLACE ---
+   On essaie de le placer exactement au milieu. S'il risque de recouvrir un élément (logo,
+   « Offres », liens du menu) une fois ouvert, on le place plutôt au milieu de l'espace libre
+   entre « Offres » et le menu. Recalculé au chargement, au redimensionnement et à la connexion. */
+const POMO_OPEN_WIDTH = 230; // largeur du minuteur ouvert (icône + chrono + boutons) + marge
+
+function placePomodoro() {
+    const nav = document.querySelector('nav');
+    const pomo = $('pomo-container');
+    if (!nav || !pomo) return;
+
+    nav.classList.add('pomo-center');
+    const box = nav.getBoundingClientRect();
+    const center = box.left + box.width / 2;
+    const half = POMO_OPEN_WIDTH / 2;
+
+    const blocked = [...nav.querySelectorAll('.logo, .nav-offres-badge, .nav-links li, .nav-icon-btn')]
+        .filter(el => el.offsetParent && getComputedStyle(el).display !== 'none')
+        .some(el => {
+            const r = el.getBoundingClientRect();
+            return r.right > center - half && r.left < center + half;
+        });
+
+    nav.classList.toggle('pomo-center', !blocked);
+}
+
+let pomoPlaceFrame = null;
+function schedulePlacePomodoro() {
+    cancelAnimationFrame(pomoPlaceFrame);
+    pomoPlaceFrame = requestAnimationFrame(placePomodoro);
+}
+
 /* --- MENU MOBILE --- */
 function toggleMobileMenu(force) {
     const header = document.querySelector('header');
@@ -136,25 +168,6 @@ function toggleMobileMenu(force) {
     const open = typeof force === 'boolean' ? force : !header.classList.contains('menu-open');
     header.classList.toggle('menu-open', open);
     if (btn) btn.setAttribute('aria-expanded', String(open));
-}
-
-/* --- MODE SOMBRE (mémorisé sur l'appareil) --- */
-function applyTheme(dark) {
-    document.body.classList.toggle('dark-mode', dark);
-    const btn = $('theme-toggle');
-    if (btn) {
-        btn.textContent = dark ? '☀️' : '🌙';
-        btn.setAttribute('aria-label', dark ? 'Passer en mode clair' : 'Passer en mode sombre');
-        btn.title = btn.getAttribute('aria-label');
-    }
-    // Les canvas (repère, traceur, trigo) sont dessinés en clair : on les garde lisibles
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#1a1a2b' : '#8459cf');
-}
-function toggleTheme() {
-    const dark = !document.body.classList.contains('dark-mode');
-    try { localStorage.setItem('schoolizy-theme', dark ? 'dark' : 'light'); } catch (e) {}
-    applyTheme(dark);
 }
 
 const levelsData = {
@@ -2780,8 +2793,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if ($('reg-birth')) $('reg-birth').max = new Date().toISOString().slice(0, 10);
     if ($('auth-form-box')) setAuthMode('signup');
 
-    // Thème : le choix mémorisé (déjà appliqué dans le HTML pour éviter un flash), on met le bouton à jour
-    applyTheme(document.body.classList.contains('dark-mode'));
+
+    // Pomodoro : position selon la place disponible (et quand la police est chargée)
+    placePomodoro();
+    window.addEventListener('resize', schedulePlacePomodoro);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedulePlacePomodoro);
 
     // Menu mobile : se ferme avec Échap ou en cliquant ailleurs
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { toggleMobileMenu(false); const m = $('consent-modal'); if (m) m.style.display = 'none'; } });
@@ -3207,6 +3223,8 @@ sb.auth.onAuthStateChange((event, session) => {
             if (navUser) navUser.style.display = 'none';
             if (navLogout) navLogout.style.display = 'none';
         }
+        // Le menu a changé de largeur (prénom, Déconnexion...) : on replace le minuteur
+        schedulePlacePomodoro();
     }, 10);
 });
 

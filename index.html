@@ -932,10 +932,10 @@
 
 /* 2. STYLE POMODORO (Centré + Couleurs demandées + Boutons finaux) */
         .pomodoro-wrapper {
-            /* Placé dans la barre, juste avant les liens (avant : centré en position absolue,
-               il chevauchait « Accueil » sur les écrans moyens) */
+            /* Position : voir « POMODORO : CENTRAGE » plus bas (centré dans la barre quand il y a
+               la place, sinon centré dans l'espace libre entre « Offres » et le menu) */
             position: relative;
-            margin-right: 1.5rem;
+            margin: 0 auto;
             flex-shrink: 0;
             z-index: 100;
 
@@ -1060,11 +1060,7 @@
         }
 
         /* Adaptation Mode Sombre */
-        body.dark-mode .numworks-container {
-            background: #2c2c44; /* Fond gris foncé */
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-            border: 1px solid #444;
-        }
+        
 
         /* Responsive Mobile : On réduit un peu l'iframe si l'écran est petit */
         @media (max-width: 500px) {
@@ -1138,15 +1134,13 @@
         .btn-corrige:hover { background: var(--primary-purple); }
 
         /* --- MODE SOMBRE POUR ANNALES --- */
-        body.dark-mode .biblio-filters { background: #1e1e2f; }
-        body.dark-mode .biblio-filters input, body.dark-mode .filters-row select { 
-            background: #2c2c44; color: white; border-color: #444; 
-        }
-        body.dark-mode .annale-card { background: #1e1e2f; color: white; }
-        body.dark-mode .annale-title { color: white; }
-        body.dark-mode .tag { background: #2c2c44; color: #bbb; }
-        body.dark-mode .annale-year { background: #333; color: #ddd; }
-        body.dark-mode .btn-sujet { background: #2c2c44; color: var(--primary-purple); }
+        
+        
+        
+        
+        
+        
+        
 
         /* --- CSS CERCLE TRIGONOMÉTRIQUE (FINAL) --- */
 
@@ -1259,14 +1253,14 @@
                 .badge { background: white; border: 1px solid #ddd; padding: 4px 8px; border-radius: 6px; color: var(--brand-school); font-weight: bold; }
 
                 /* --- DARK MODE --- */
-                body.dark-mode .trigo-visual-card, body.dark-mode .formula-card { background: #1e1e2f; color: white; border-color: #444; }
-                body.dark-mode .angle-display-box { background: #2c2c44; border-color: #555; }
-                body.dark-mode .angle-value { color: white; }
+                
+                
+                
                 
                 /* Ajustement couleurs sombres pour les cases outline */
-                body.dark-mode .cos-box { background: #3a1e1e !important; color: #FF6B6B !important; }
-                body.dark-mode .sin-box { background: #1e2a3a !important; color: #4D96FF !important; }
-                body.dark-mode .tan-box { background: #1e3a25 !important; color: #6BCB77 !important; }
+                
+                
+                
 
                 /* --- BOUTONS OUTILS (TAILLE x1.05) --- */
 
@@ -2595,9 +2589,9 @@ math-field::part(virtual-keyboard-toggle) {
 #eq-solution-text { color: var(--accent-green); font-size: 1.5rem; margin-bottom: 1.5rem; font-weight: 800; }
 
 /* --- THÈME SOMBRE --- */
-body.dark-mode .eq-op-btn { background: #2c2c44; }
-body.dark-mode .eq-success-box { background: #1a2e20; }
-body.dark-mode .eq-op-display { background: #2c2c44; border-right-color: var(--border-soft); }
+
+
+
     
 
 /* =============================================================================
@@ -2627,7 +2621,6 @@ header.menu-open #nav-burger span:nth-child(3) { transform: translateY(-6.5px) r
 @media (max-width: 768px) {
     nav { padding: 0.75rem 1rem; }
     .nav-offres-badge { margin-left: 12px; padding: 4px 10px; }
-    .pomodoro-wrapper { margin-right: 0; }
     #nav-burger { display: flex; }
 
     /* Le menu s'ouvre en panneau sous la barre */
@@ -2666,12 +2659,27 @@ header.menu-open #nav-burger span:nth-child(3) { transform: translateY(-6.5px) r
     .pomodoro-wrapper:hover .pomo-details, .pomodoro-wrapper.open .pomo-details, .pomodoro-wrapper.running .pomo-details {
         max-width: none; margin-left: 0; visibility: visible;
     }
-    body.dark-mode .pomodoro-wrapper .pomo-details { background: #26263a; }
+    
 }
 @media (max-width: 420px) {
     .logo { font-size: 1.25rem; }
     .nav-offres-badge { font-size: 0.8rem; margin-left: 8px; }
     .nav-icon-btn { margin-left: 4px; width: 36px; height: 36px; }
+}
+
+/* =============================================================================
+   POMODORO : CENTRAGE
+   - nav.pomo-center : exactement au milieu de la barre (comme la version d'origine)
+   - sinon : centré dans l'espace libre entre « Offres » et le menu, sans jamais rien recouvrir
+   Le choix est fait par placePomodoro() dans script.js selon la place disponible.
+   ============================================================================= */
+nav { column-gap: 12px; }
+nav .nav-offres-badge { margin-right: 0; }
+nav:not(.pomo-center) .nav-links { flex: 0 1 auto; }
+nav.pomo-center .pomodoro-wrapper {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
 }
 
 /* =============================================================================
@@ -2695,103 +2703,53 @@ body.is-loading main { cursor: progress; }
 .izy-toast { cursor: pointer; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
 .izy-toast.error { border-color: var(--accent-red); color: #c0392b; }
 
-/* =============================================================================
-   MODE SOMBRE (bouton 🌙 dans la barre). Les règles body.dark-mode déjà présentes
-   plus haut (annales, trigo, équations...) sont conservées ; celles-ci couvrent le reste.
-   ============================================================================= */
-body.dark-mode {
-    --bg-light: #13131f;
-    --text-dark: #e9e8f2;
-    --border-soft: #34344c;
-    --text-muted: #a3a3b8;
-    --surface: #1e1e2f;
-    --surface-cream: #26263a;
-    background-color: var(--bg-light);
-    color: var(--text-dark);
-}
-body.dark-mode header, body.dark-mode header.menu-open .nav-links { background: #1a1a2b; border-color: #2c2c44; }
-body.dark-mode .nav-links li { color: var(--text-dark); }
-body.dark-mode header.menu-open .nav-links li { border-color: #2c2c44; }
-body.dark-mode .nav-icon-btn:hover, body.dark-mode .nav-offres-badge { background: #26263a; }
-body.dark-mode .pomodoro-wrapper:hover, body.dark-mode .pomodoro-wrapper.open,
-body.dark-mode .pomodoro-wrapper.running { background: #26263a; }
-body.dark-mode #pomo-timer { color: var(--text-dark); }
-
-body.dark-mode #view-home.active { background: linear-gradient(180deg, #1a1a2b 0%, var(--bg-light) 100%); }
-body.dark-mode .hero-subtitle, body.dark-mode .card p, body.dark-mode .class-btn p,
-body.dark-mode .subject-card p, body.dark-mode .big-level-btn p { color: #a3a3b8; }
-body.dark-mode .slogan-part span::after { opacity: 0.35; }
-
 /* Surfaces (cartes, panneaux, boîtes) */
-body.dark-mode .card, body.dark-mode .class-btn, body.dark-mode .subject-card,
-body.dark-mode .big-level-btn, body.dark-mode .chapter-card-interactive,
-body.dark-mode .info-page-content, body.dark-mode #view-auth .info-page-content, body.dark-mode #view-reset-password .info-page-content, body.dark-mode #view-parent .info-page-content,
-body.dark-mode .lesson-container, body.dark-mode .quiz-question-card, body.dark-mode #quiz-container,
-body.dark-mode .quiz-result-box, body.dark-mode .exercise-card, body.dark-mode .fiche-section,
-body.dark-mode .flashcard-front, body.dark-mode .flashcard-back, body.dark-mode .actions-toolbar,
-body.dark-mode .tool-controls, body.dark-mode .canvas-container, body.dark-mode .converter-card,
-body.dark-mode .element-details, body.dark-mode .result-box, body.dark-mode .mol-screen,
-body.dark-mode .mol-keyboard, body.dark-mode .modal-card, body.dark-mode .btn-back,
-body.dark-mode .search-container, body.dark-mode #search-results, body.dark-mode #recite-game-zone,
-body.dark-mode #recite-results, body.dark-mode .calc-popup, body.dark-mode .calc-popup-header,
-body.dark-mode .pdf-modal-content, body.dark-mode .izy-toast, body.dark-mode .eq-action-box,
-body.dark-mode .about-block {
-    background: #1e1e2f !important;
-    color: var(--text-dark);
-    border-color: #34344c;
-}
-body.dark-mode .card:hover, body.dark-mode .class-btn:hover, body.dark-mode .subject-card:hover,
-body.dark-mode .big-level-btn:hover, body.dark-mode .chapter-card-interactive.selected {
-    background: #26263a !important; border-color: var(--brand-school) !important;
-}
-body.dark-mode .btn-back { color: var(--text-dark); }
-body.dark-mode .chapter-card-interactive h3 { color: var(--text-dark) !important; }
+
+
+
+
 
 /* Le contenu des cours était forcé en noir : on le passe en clair */
-body.dark-mode .lesson-container p, body.dark-mode .lesson-container li,
-body.dark-mode .lesson-container div, body.dark-mode .exercise-body,
-body.dark-mode .correction-box div { color: #e9e8f2 !important; }
-body.dark-mode .lesson-container strong { color: #c3a8f5; }
-body.dark-mode .definition { background-color: #2a2442; }
-body.dark-mode .propriete { background-color: #332d1c; }
-body.dark-mode .formule-box { background-color: #26263a; border-color: #34344c; color: var(--text-dark); }
-body.dark-mode .correction-box { background-color: #241f36; }
-body.dark-mode h2:not(.view-title) { color: #c3a8f5 !important; }
+
+
+
+
+
+
+
 
 /* Quiz */
-body.dark-mode .quiz-header { background: #26263a !important; }
-body.dark-mode .quiz-option { background: #26263a; border-color: #34344c; color: var(--text-dark); }
-body.dark-mode .quiz-option:hover { background: #2e2e46; border-color: #4a4a66; }
-body.dark-mode .quiz-option.selected { background-color: #2f2650 !important; }
-body.dark-mode .quiz-option.correct { background-color: #173825 !important; color: #8ee6ad !important; }
-body.dark-mode .quiz-option.wrong { background-color: #3d1c20 !important; color: #f5a3a3 !important; }
-body.dark-mode .btn-nav, body.dark-mode .btn-nav-quick { background: #1e1e2f !important; }
-body.dark-mode .btn-nav:hover, body.dark-mode .btn-nav-quick:hover { background: var(--brand-school) !important; color: white !important; }
-body.dark-mode #countdown-overlay, body.dark-mode #recite-countdown-overlay { background: #1e1e2f !important; }
-body.dark-mode .flash-txt { color: var(--text-dark); }
-body.dark-mode .flashcard-hint { background: #2f2650; }
+
+
+
+
+
+
+
+
+
+
+
 
 /* Formulaires */
-body.dark-mode input, body.dark-mode select, body.dark-mode .search-input, body.dark-mode math-field {
-    background: #26263a; color: var(--text-dark); border-color: #34344c;
-}
-body.dark-mode input::placeholder { color: #8a8aa0; }
-body.dark-mode .conv-tab { background: #26263a; color: #c9c8d8; }
-body.dark-mode .conv-tab.active { background: #2f2650 !important; color: #d9c8ff !important; }
-body.dark-mode .mode-btn { background: #26263a; color: #c9c8d8; border-color: #34344c; }
-body.dark-mode .btn-calc.num, body.dark-mode .btn-calc.atom { background: #2c2c44; color: var(--text-dark); border-color: #44445e; box-shadow: 0 3px 0 #11111b; }
-body.dark-mode .btn-calc.atom.main { background: #2f2650; color: #d9c8ff; }
-body.dark-mode .step-line { color: #c9c8d8; border-color: #34344c; }
-body.dark-mode #quiz-options-bar, body.dark-mode .instruction-box { background: #1e1e2f !important; color: var(--text-dark) !important; }
 
-body.dark-mode .pomodoro-wrapper { background: transparent; }
-body.dark-mode .search-btn, body.dark-mode .btn-sablier { background-color: #26263a !important; }
-body.dark-mode .btn-sablier { border-color: #34344c; }
-body.dark-mode h2.view-title { border-bottom-color: #34344c; }
-body.dark-mode .btn-secondary { background-color: #1e1e2f !important; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Les dessins (repère, traceur, cercle trigo) restent sur fond clair pour rester lisibles */
-body.dark-mode canvas { background: #fdfdfd; border-radius: 8px; }
+
 
 /* =============================================================================
    PAGE À PROPOS
@@ -2804,14 +2762,14 @@ body.dark-mode canvas { background: #fdfdfd; border-radius: 8px; }
 .about-block h3 { color: var(--brand-school); font-size: 1.3rem; margin-bottom: 0.75rem; }
 .about-block p { color: #555; font-size: 1.05rem; line-height: 1.7; }
 .about-block p + p { margin-top: 0.75rem; }
-body.dark-mode .about-block p { color: #c9c8d8; }
+
 .about-lead { font-size: 1.2rem !important; color: var(--text-dark) !important; }
 .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 0.5rem; }
 .about-item { display: flex; gap: 12px; align-items: flex-start; }
 .about-item .about-ico { font-size: 1.6rem; line-height: 1.2; }
 .about-item strong { display: block; color: var(--text-dark); margin-bottom: 2px; }
 .about-item span.txt { color: #666; font-size: 0.95rem; line-height: 1.5; }
-body.dark-mode .about-item span.txt { color: #a3a3b8; }
+
 .about-cta { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .about-cta .btn-nav { justify-content: center; }
 .todo-fill { background: #fff3cd; border-radius: 4px; padding: 0 4px; }
@@ -2880,10 +2838,10 @@ body.dark-mode .about-item span.txt { color: #a3a3b8; }
 .child-status.refused { color: #c0392b; }
 .child-status.pending { color: #b9770e; }
 
-body.dark-mode .auth-intro, body.dark-mode .auth-check, body.dark-mode .auth-field > span:first-child, body.dark-mode .auth-box-info p { color: #c9c8d8; }
-body.dark-mode .auth-box-info { background: #241f36; border-color: #3a3256; }
-body.dark-mode .child-card { border-color: #34344c; }
-body.dark-mode .child-card h4 { color: var(--text-dark); }
+
+
+
+
 
 /* =============================================================================
    PAGE OFFRES
@@ -2942,12 +2900,12 @@ body.dark-mode .child-card h4 { color: var(--text-dark); }
 .family-total { font-size: 1.6rem; font-weight: 900; margin-top: 10px; }
 .family-compare { font-size: 0.85rem; opacity: 0.9; margin-top: 4px; }
 
-body.dark-mode .offer-card { background: #1e1e2f; border-color: #34344c; }
-body.dark-mode .offer-card.featured { background: #231d38; border-color: var(--brand-school); }
-body.dark-mode .offer-card.family { background: #4b3290; border-color: #4b3290; }
-body.dark-mode .offer-card:not(.family) .offer-list { color: #c9c8d8; }
-body.dark-mode .offers-banner { background: #26263a; }
-body.dark-mode .soon-badge { background: #2f2650; color: #d9c8ff; }
+
+
+
+
+
+
 
 /* --- PETIT MESSAGE ÉPHÉMÈRE (showToast) --- */
 .izy-toast {
@@ -2965,8 +2923,6 @@ body.dark-mode .soon-badge { background: #2f2650; color: #d9c8ff; }
     
 </head>
 <body>
-    <!-- Applique le thème mémorisé avant l'affichage (évite un flash blanc en mode sombre) -->
-    <script>try { if (localStorage.getItem('schoolizy-theme') === 'dark') document.body.classList.add('dark-mode'); } catch (e) {}</script>
     <div id="loading-bar" aria-hidden="true"></div>
 
     <!-- Header / Nav -->
@@ -3006,9 +2962,6 @@ body.dark-mode .soon-badge { background: #2f2650; color: #d9c8ff; }
                     <li id="nav-user" class="user-badge" style="display:none;">💼 <span id="user-name"></span></li>
                     <li id="nav-logout" class="btn-logout-izy" onclick="handleLogout()" style="display:none;">Déconnexion</li>
                 </ul>
-
-                <!-- Mode sombre -->
-                <button id="theme-toggle" class="nav-icon-btn" onclick="toggleTheme()" aria-label="Passer en mode sombre" title="Passer en mode sombre">🌙</button>
 
                 <!-- Bouton menu, visible seulement sur téléphone -->
                 <button id="nav-burger" class="nav-icon-btn" onclick="toggleMobileMenu()" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="main-menu">
