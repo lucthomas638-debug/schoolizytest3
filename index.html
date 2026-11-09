@@ -678,7 +678,9 @@
             background: white; padding: 1rem; border-radius: 15px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: flex; justify-content: center; align-items: center;
         }
-        canvas { border: 1px solid #eee; background: #fdfdfd; cursor: crosshair; max-width: 100%; }
+        /* Uniquement les canvas des outils : avant, cette règle s'appliquait aussi au calque
+           plein écran des confettis, qui devenait un écran blanc opaque. */
+        #trigoCanvas, #repereCanvas, #graphCanvas { border: 1px solid #eee; background: #fdfdfd; cursor: crosshair; max-width: 100%; }
         .tool-controls {
             flex: 1; min-width: 250px; background: white; padding: 1.5rem;
             border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
