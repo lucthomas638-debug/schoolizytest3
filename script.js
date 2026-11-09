@@ -169,6 +169,8 @@ const levelsData = {
 const subjectsData = {
     cp: ["Maths"],
     ce1: ["Maths"],
+    ce2: ["Maths"],
+    cm1: ["Maths"],
     seconde: ["Maths", "Physique-Chimie"],
     premiere: ["Maths", "Physique-Chimie"],
     terminale: ["Maths", "Physique-Chimie"],
