@@ -2244,8 +2244,43 @@ input:checked + .slider:before { transform: translateX(21px); }
 /* Style de la carte quand elle est cochée */
 .chapter-card-interactive.selected {
     border-color: var(--brand-school) !important;
-    background-color: #f9f7ff !important;
+    background-color: #f3eeff !important;
+    box-shadow: 0 0 0 3px rgba(132, 89, 207, 0.25);
 }
+
+/* --- QUIZ : CHOIX D'UN OU PLUSIEURS CHAPITRES --- */
+.qm-bar { margin-bottom: 20px; background: #f4f4f9; padding: 14px; border-radius: 16px; text-align: center; }
+.qm-tabs { display: inline-flex; background: #fff; border-radius: 999px; padding: 4px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); gap: 4px; max-width: 100%; }
+.qm-tab { border: none; background: transparent; padding: 10px 18px; border-radius: 999px; font: inherit; font-weight: 700; font-size: 0.95rem; color: #666; cursor: pointer; transition: all .2s; }
+.qm-tab.active { background: var(--brand-school); color: #fff; }
+.qm-hint { margin: 10px auto 0; font-size: 0.88rem; color: #666; max-width: 560px; }
+.qm-tools { display: flex; justify-content: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.qm-tools button { border: 1px solid #ddd; background: #fff; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; color: var(--text-dark); }
+.qm-tools button:hover { border-color: var(--brand-school); color: var(--brand-school); }
+#view-chapters.qm-multi .chapter-card-interactive:hover { transform: none; }
+.qm-launch { position: sticky; bottom: 14px; z-index: 50; margin-top: 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; background: #fff; border: 2px solid var(--brand-school); border-radius: 18px; padding: 12px 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+.qm-count { font-weight: 800; color: var(--brand-school); }
+.qm-nb { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; color: #555; }
+.qm-nb select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid #ccc; background: #fff; }
+.qm-go { border: none; background: var(--brand-school); color: #fff; font: inherit; font-weight: 800; padding: 11px 20px; border-radius: 12px; cursor: pointer; }
+.qm-go:disabled { opacity: .45; cursor: not-allowed; }
+.qm-tab, .qm-tools button { white-space: nowrap; }
+@media (max-width: 600px) {
+    .qm-tab { padding: 9px 12px; font-size: 0.85rem; }
+    .qm-tools button { padding: 6px 11px; font-size: 0.8rem; }
+    /* on laisse la place à la bulle de la calculatrice, à droite */
+    .qm-launch { bottom: 10px; padding: 10px 12px; gap: 8px; margin-right: 64px; }
+    .qm-count { flex-basis: 100%; text-align: center; }
+    .qm-nb { flex: 1; }
+    .qm-go { flex: 1.4; }
+}
+.quiz-chapter-tag { display: inline-block; font-size: 0.78rem; font-weight: 700; color: var(--brand-school); background: #f3eeff; border-radius: 999px; padding: 3px 10px; margin-bottom: 10px; }
+.qm-breakdown { text-align: left; margin: 0 auto 18px; max-width: 460px; }
+.qm-breakdown h4 { margin: 0 0 8px; font-size: 0.95rem; }
+.qm-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+.qm-row span:first-child { flex: 1; }
+.qm-row b { min-width: 42px; text-align: right; }
+.qm-row button { border: 1px solid var(--brand-school); color: var(--brand-school); background: #fff; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 
 /* --- LE BOUTON SABLIER DYNAMIQUE (RÉCITATION) --- */
 /* 👈 AJOUTE CES LIGNES POUR RÉGLER LE BOUTON RÉCITATION 👉 */
@@ -3799,24 +3834,35 @@ body.is-loading main { cursor: progress; }
             <div class="btn-back" onclick="backFromChapters()">← Choisir une autre activité</div>
             <h2 id="chapters-title" class="view-title">Chapitres</h2>
     
-        <div id="quiz-options-bar" style="display:none; margin-bottom: 20px; background: #f4f4f9; padding: 15px; border-radius: 15px;">
-        <div style="display: flex; justify-content: center; align-items: center; gap: 15px;">
-            <span style="font-weight: bold; font-size: 0.9rem;">Mode sélection multiple</span>
-            <label class="switch">
-                <input type="checkbox" id="toggle-multi-mode" onchange="toggleMultiSelectionMode()">
-                <span class="slider round"></span>
-            </label>
+        <div id="quiz-options-bar" class="qm-bar" style="display:none;">
+            <div class="qm-tabs" role="tablist" aria-label="Type de quiz">
+                <button type="button" class="qm-tab active" id="qm-tab-one" role="tab" aria-selected="true" onclick="setQuizSelectMode(false)">📘 Un chapitre</button>
+                <button type="button" class="qm-tab" id="qm-tab-multi" role="tab" aria-selected="false" onclick="setQuizSelectMode(true)">🎯 Plusieurs chapitres</button>
+            </div>
+            <p class="qm-hint" id="qm-hint">Touche un chapitre pour lancer son quiz, ou passe en « Plusieurs chapitres » pour réviser plusieurs chapitres d'un coup.</p>
+            <div class="qm-tools" id="qm-tools" style="display:none;">
+                <button type="button" onclick="selectAllChapters(true)">✔️ Tout sélectionner</button>
+                <button type="button" onclick="selectAllChapters(false)">✖️ Tout effacer</button>
+            </div>
+            <!-- Conservé pour compatibilité avec l'ancien code -->
+            <input type="checkbox" id="toggle-multi-mode" hidden onchange="toggleMultiSelectionMode()">
         </div>
 
-        <div id="multi-validate-area" style="display:none; margin-top: 15px; border-top: 1px solid #ddd; padding-top: 15px;">
-            <button class="btn-nav" style="background:var(--brand-school); color:white; border:none; width: 100%;" onclick="prepareMultiQuiz()">
-                ✅ Valider la sélection et lancer
-            </button>
-        </div>
-    </div>
-            
             <div id="chapters-grid" class="grid-container">
                 </div>
+
+            <div id="multi-validate-area" class="qm-launch" style="display:none;">
+                <span class="qm-count" id="qm-count">Aucun chapitre choisi</span>
+                <label class="qm-nb">
+                    <span>Questions</span>
+                    <select id="qm-nb" aria-label="Nombre de questions">
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                        <option value="0">Toutes</option>
+                    </select>
+                </label>
+                <button type="button" class="qm-go" id="qm-go" onclick="prepareMultiQuiz()" disabled>Lancer le quiz ▶</button>
+            </div>
         </div>
 
         <!-- VUE 6 : LEÇON -->

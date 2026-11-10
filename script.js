@@ -209,6 +209,8 @@ let timeLeft = 60;          // chrono du Défi 1 minute (quiz)
 let reciteTimeLeft = 60;    // chrono séparé pour la récitation (avant : partagé avec le quiz)
 let reciteCountdown = null; // décompte 3-2-1 de la récitation
 let allQuestionsBackup = []; // Variable à remplir quand tu charges le chapitre
+let currentQuizChapters = []; // chapitres du quiz en cours (plusieurs en mode multi-chapitres)
+let currentQuizSize = 5;      // nombre de questions du quiz en cours (0 = toutes)
 let currentReciteQuestion = null;
 let reciteChapterData = [];
 let reciteIndex = 0;
@@ -494,8 +496,6 @@ function renderChaptersGrid(chaptersList) {
     
     if (quizBar) {
         quizBar.style.display = (state.currentMode === 'quiz') ? 'block' : 'none';
-        const toggleMulti = document.getElementById('toggle-multi-mode');
-        if(toggleMulti) toggleMulti.checked = false;
     }
 
     const fragment = document.createDocumentFragment();
@@ -522,6 +522,8 @@ function renderChaptersGrid(chaptersList) {
 
             if (multiActive && state.currentMode === 'quiz') {
                 card.classList.toggle('selected');
+                card.setAttribute('aria-pressed', card.classList.contains('selected'));
+                updateMultiCount();
             } else {
                 // Lancement selon le mode
                 if (state.currentMode === 'quiz') openQuiz(l.chapter_number);
@@ -536,22 +538,70 @@ function renderChaptersGrid(chaptersList) {
     });
     grid.appendChild(fragment);
 
+    // Chaque ouverture de la liste repart en mode « Un chapitre »
+    setQuizSelectMode(false);
     navigateTo('view-chapters');
 }
 
-async function prepareMultiQuiz() {
-    // 1. On récupère les cartes sélectionnées
-    const selectedCards = document.querySelectorAll('.chapter-card-interactive.selected');
-    const selectedChapters = Array.from(selectedCards).map(card => parseInt(card.dataset.chapterId));
+// Titre d'un chapitre de la classe en cours (déjà en cache depuis la liste des chapitres)
+function chapterTitle(n) {
+    const c = (chaptersCache.get(chaptersKey()) || []).find(x => x.chapter_number == n);
+    return c ? c.title : 'Chapitre ' + n;
+}
 
-    // 2. Sécurité : Vérifier qu'il y a au moins DEUX chapitres
-    if (selectedChapters.length < 2) {
-        return showToast("Sélectionne au moins 2 chapitres pour ce mode.", "info");
+function selectedChapterNumbers() {
+    return Array.from(document.querySelectorAll('.chapter-card-interactive.selected'))
+        .map(card => parseInt(card.dataset.chapterId))
+        .sort((a, b) => a - b);
+}
+
+// Met à jour la barre « Lancer le quiz » selon la sélection
+function updateMultiCount() {
+    const n = selectedChapterNumbers().length;
+    const label = $('qm-count'), go = $('qm-go');
+    if (label) label.textContent = n === 0 ? 'Aucun chapitre choisi' : (n === 1 ? '1 chapitre choisi' : `${n} chapitres choisis`);
+    if (go) go.disabled = n === 0;
+}
+
+function selectAllChapters(on) {
+    document.querySelectorAll('.chapter-card-interactive').forEach(c => {
+        c.classList.toggle('selected', on);
+        c.setAttribute('aria-pressed', on);
+    });
+    updateMultiCount();
+}
+
+// Bascule entre « Un chapitre » et « Plusieurs chapitres »
+function setQuizSelectMode(multi) {
+    const toggle = $('toggle-multi-mode');
+    if (!toggle) return;
+    toggle.checked = multi;
+    const one = $('qm-tab-one'), many = $('qm-tab-multi');
+    if (one && many) {
+        one.classList.toggle('active', !multi); one.setAttribute('aria-selected', !multi);
+        many.classList.toggle('active', multi); many.setAttribute('aria-selected', multi);
     }
+    const hint = $('qm-hint');
+    if (hint) hint.textContent = multi
+        ? 'Touche les chapitres sur lesquels tu veux être interrogé, puis lance le quiz en bas de l\'écran.'
+        : 'Touche un chapitre pour lancer son quiz, ou passe en « Plusieurs chapitres » pour réviser plusieurs chapitres d\'un coup.';
+    const tools = $('qm-tools');
+    if (tools) tools.style.display = multi ? 'flex' : 'none';
+    toggleMultiSelectionMode();
+}
 
-    // 3. Appel Supabase
+async function prepareMultiQuiz() {
+    // 1. On récupère les chapitres sélectionnés
+    const selectedChapters = selectedChapterNumbers();
+    if (selectedChapters.length === 0) {
+        return showToast("Choisis au moins un chapitre.", "info");
+    }
+    const nbSelect = $('qm-nb');
+    const size = nbSelect ? parseInt(nbSelect.value, 10) : 10;
+
+    // 2. Appel Supabase
     const { data, error } = await sb
-        .from('quizzes') 
+        .from('quizzes')
         .select('*')
         .in('chapter_number', selectedChapters)
         .eq('class_id', state.currentClassCode)
@@ -561,22 +611,41 @@ async function prepareMultiQuiz() {
         return showToast("Aucune question trouvée pour ces chapitres.", "error");
     }
 
-    // --- LOGIQUE DE MÉMOIRE POUR LE MODE SURVIE ---
-    // On stocke TOUTES les questions récupérées dans le backup
+    // Toutes les questions servent au mode survie ; le quiz normal en tire « size »
     allQuestionsBackup = data;
+    currentQuizChapters = selectedChapters;
+    currentQuizSize = size;
+    startQuizFromBackup();
+}
 
-    // --- LOGIQUE DE LIMITATION POUR LE MODE NORMAL ---
-    // On mélange puis on limite à 10 pour le multi-chapitres
-    quizData = shuffled(data).slice(0, 10);
-    
-    // Initialisation
+// Tire un nouveau quiz dans le réservoir de questions (quiz normal, un ou plusieurs chapitres)
+function startQuizFromBackup() {
+    if (quizTimer) clearInterval(quizTimer);
+    isTimeAttack = false;
+    timeLeft = 60;
+    quizData = mixAcrossChapters(allQuestionsBackup, currentQuizSize);
     currentStep = 0;
     userAnswers = {};
-    isTimeAttack = false; // Sécurité : on s'assure que le mode survie est OFF au début
-
-    // CORRECTION ICI : Le nom de la fonction était coupé
-    renderQuizSlide(selectedChapters[0]); 
+    renderQuizSlide(currentQuizChapters[0]);
     navigateTo('view-quiz');
+}
+
+// Mélange en répartissant équitablement les questions entre les chapitres choisis
+function mixAcrossChapters(questions, size) {
+    const byChapter = new Map();
+    shuffled(questions).forEach(q => {
+        if (!byChapter.has(q.chapter_number)) byChapter.set(q.chapter_number, []);
+        byChapter.get(q.chapter_number).push(q);
+    });
+    const total = size > 0 ? Math.min(size, questions.length) : questions.length;
+    const piles = shuffled([...byChapter.values()]);
+    const picked = [];
+    while (picked.length < total) {
+        for (const pile of piles) {
+            if (pile.length && picked.length < total) picked.push(pile.pop());
+        }
+    }
+    return shuffled(picked);
 }
 
 function toggleMultiSelectionMode() {
@@ -584,6 +653,7 @@ function toggleMultiSelectionMode() {
     const badges = document.querySelectorAll('.chapter-badge-selection');
     const validateArea = document.getElementById('multi-validate-area');
     const cards = document.querySelectorAll('.chapter-card-interactive');
+    const view = $('view-chapters');
 
     // On affiche ou cache les petits badges ronds
     badges.forEach(b => b.style.display = isMulti ? 'flex' : 'none');
@@ -592,10 +662,13 @@ function toggleMultiSelectionMode() {
     if (!isMulti) {
         cards.forEach(c => {
             c.classList.remove('selected');
+            c.removeAttribute('aria-pressed');
         });
     }
+    if (view) view.classList.toggle('qm-multi', isMulti);
 
-    validateArea.style.display = isMulti ? 'block' : 'none';
+    validateArea.style.display = isMulti ? 'flex' : 'none';
+    updateMultiCount();
 }
 
 function startSurvivalMode(chapterNum) {
@@ -773,16 +846,17 @@ async function openQuiz(chapterNum) {
 
     // 2. Stockage du réservoir complet pour le futur "Défi 1 minute"
     allQuestionsBackup = data;
+    currentQuizChapters = [chapterNum];
 
     // 3. MODE NORMAL : Limité à 5 questions
-    quizData = shuffled(data).slice(0, 5);
-    
-    currentStep = 0;
-    userAnswers = {};
+    currentQuizSize = 5;
+    startQuizFromBackup();
+}
 
-    // 4. Affichage
-    renderQuizSlide(chapterNum);
-    navigateTo('view-quiz');
+// Petite étiquette « Chapitre n » sur chaque question d'un quiz multi-chapitres
+function quizChapterTag(q) {
+    if (currentQuizChapters.length < 2 || !q) return '';
+    return `<div class="quiz-chapter-tag">${chapterTitle(q.chapter_number)}</div>`;
 }
 
 function renderQuizSlide(chapterNum) {
@@ -820,6 +894,7 @@ function renderQuizSlide(chapterNum) {
          </div>
 
          <div class="quiz-question-card">
+                  ${quizChapterTag(q)}
                   <div class="quiz-question-text" style="font-size:1.15rem; line-height:1.5; margin-bottom:20px;">
                       ${q.question}
                   </div>
@@ -924,7 +999,7 @@ function finishQuiz(chapterNum) {
             const card = document.createElement('div');
             card.className = 'quiz-question-card';
             card.style.marginBottom = "20px";
-            card.innerHTML = `<div class="quiz-question-text">Question ${idx + 1} : ${q.question}</div>`;
+            card.innerHTML = `${quizChapterTag(q)}<div class="quiz-question-text">Question ${idx + 1} : ${q.question}</div>`;
             
             const optionsBox = document.createElement('div');
             q.options.forEach((opt, optIdx) => {
@@ -996,19 +1071,40 @@ function showQuizResult(score, total, container, chapterNum) {
         else message = "💪 Tu peux faire mieux, réessaie !";
     }
 
+    // Quiz sur plusieurs chapitres : score détaillé par chapitre, du plus faible au plus fort
+    const isMulti = currentQuizChapters.length > 1;
+    let breakdown = '';
+    let weakest = chapterNum;
+    if (isMulti) {
+        const stats = new Map();
+        quizData.forEach((q, idx) => {
+            if (isSurvie && userAnswers[idx] === undefined) return;
+            const s = stats.get(q.chapter_number) || { ok: 0, n: 0 };
+            s.n++;
+            if (userAnswers[idx] === q.correct_index) s.ok++;
+            stats.set(q.chapter_number, s);
+        });
+        const rows = [...stats.entries()].sort((a, b) => (a[1].ok / a[1].n) - (b[1].ok / b[1].n) || a[0] - b[0]);
+        if (rows.length) weakest = rows[0][0];
+        breakdown = `<div class="qm-breakdown"><h4>Ton score par chapitre</h4>${rows.map(([n, s]) =>
+            `<div class="qm-row"><span>${chapterTitle(n)}</span><b>${s.ok}/${s.n}</b><button type="button" data-review="${n}">Revoir</button></div>`).join('')}</div>`;
+    }
+
     resultDiv.innerHTML = `
         <h3 style="margin-bottom:10px;">${title}</h3>
         <div class="quiz-score">${score} / ${total}</div>
-        
+
         ${isSurvie ? `<p style="font-size: 0.9rem; color: var(--brand-school); font-weight: bold; margin-bottom: 10px;">Questions répondues : ${total}</p>` : ''}
-        
+
         <p style="margin-bottom:20px;">${message}</p>
-        
-        <button class="btn-restart" id="btn-restart-quiz">🔄 Recommencer</button>
-        
+
+        ${breakdown}
+
+        <button class="btn-restart" id="btn-restart-quiz">🔄 ${isMulti ? 'Recommencer avec les mêmes chapitres' : 'Recommencer'}</button>
+
         <div class="quick-nav-footer">
             <button class="btn-nav-quick" id="btn-quiz-lesson">
-                📖 Revoir la Leçon
+                📖 ${isMulti ? 'Revoir le chapitre le plus difficile' : 'Revoir la Leçon'}
             </button>
             <button class="btn-nav-quick primary" id="btn-quiz-exos">
                 🧠 Faire les Exercices
@@ -1020,17 +1116,20 @@ function showQuizResult(score, total, container, chapterNum) {
 
     // Avant : chooseMode('lesson') + displayLesson() lancés en même temps => course entre
     // les deux, on pouvait atterrir sur la liste des chapitres au lieu de la leçon.
-    $('btn-quiz-lesson').onclick = () => { state.currentMode = 'lesson'; displayLesson(chapterNum); };
+    $('btn-quiz-lesson').onclick = () => { state.currentMode = 'lesson'; displayLesson(weakest); };
     // Avant : alert('Bientôt disponible !') alors que les exercices existent déjà
-    $('btn-quiz-exos').onclick = () => { state.currentMode = 'exercise'; openExercises(chapterNum); };
+    $('btn-quiz-exos').onclick = () => { state.currentMode = 'exercise'; openExercises(weakest); };
+    resultDiv.querySelectorAll('[data-review]').forEach(b => {
+        b.onclick = () => { state.currentMode = 'lesson'; displayLesson(parseInt(b.dataset.review, 10)); };
+    });
 
-    // Bouton recommencer
+    // Bouton recommencer : même chapitre(s), nouvelles questions tirées au hasard
     document.getElementById('btn-restart-quiz').onclick = function() {
         document.querySelector('main').scrollTop = 0;
         if (isSurvie) {
             startSurvivalMode(chapterNum);
         } else {
-            openQuiz(chapterNum);
+            startQuizFromBackup();
         }
     };
 
