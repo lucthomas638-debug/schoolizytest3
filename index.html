@@ -2248,6 +2248,17 @@ input:checked + .slider:before { transform: translateX(21px); }
     box-shadow: 0 0 0 3px rgba(132, 89, 207, 0.25);
 }
 
+/* --- FORMULES LONGUES : défilement horizontal au lieu d'être coupées (mobile) --- */
+.view mjx-container[jax="CHTML"] { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.view mjx-container[jax="CHTML"]:not([display="true"]) { display: inline-block; vertical-align: middle; padding: 2px 0; }
+.view mjx-container[display="true"] { padding: 4px 0; }
+.view figure svg { max-width: 100%; height: auto; }
+.view details > summary { list-style-position: inside; }
+/* tableaux trop larges pour un téléphone : défilement horizontal dans le cours, centrés sinon */
+#lesson-container table, .view .fiche-section table { display: block; max-width: fit-content; overflow-x: auto; margin-left: auto; margin-right: auto; }
+/* les formules dans les titres de blocs (en majuscules) gardent leur casse : x et non X */
+.view .label mjx-container, .view .label mjx-container * { text-transform: none !important; }
+
 /* --- QUIZ : CHOIX D'UN OU PLUSIEURS CHAPITRES --- */
 .qm-bar { margin-bottom: 20px; background: #f4f4f9; padding: 14px; border-radius: 16px; text-align: center; }
 .qm-tabs { display: inline-flex; background: #fff; border-radius: 999px; padding: 4px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); gap: 4px; max-width: 100%; }
