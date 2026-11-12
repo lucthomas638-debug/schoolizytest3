@@ -12,7 +12,7 @@ const ME_DELAY_DAYS = { 2: 1, 3: 3, 4: 7 };
 const ME_MAX_SESSION = 20;
 const ME_CLASSES = { cp: 'CP', ce1: 'CE1', ce2: 'CE2', cm1: 'CM1', cm2: 'CM2', '6eme': '6e', '5eme': '5e', '4eme': '4e', '3eme': '3e', seconde: 'Seconde', premiere: 'Première', terminale: 'Terminale', l1: 'L1', l2: 'L2', l3: 'L3', m1: 'M1', m2: 'M2' };
 const ME_CLASS_ORDER = Object.keys(ME_CLASSES);
-const ME_SUBJECTS = { maths: 'Maths', 'physique-chimie': 'Physique-Chimie' };
+const ME_SUBJECTS = { maths: 'Maths', 'physique-chimie': 'Physique-Chimie', 'sciences-et-technologie': 'Sciences et technologie' };
 const ME = { rows: [], titles: new Map(), session: null };
 
 const meNow = () => new Date();

@@ -172,7 +172,7 @@ const subjectsData = {
     ce2: ["Maths"],
     cm1: ["Maths"],
     cm2: ["Maths"],
-    "6eme": ["Maths"],
+    "6eme": ["Maths", "Sciences et technologie"],
     "5eme": ["Maths", "Physique-Chimie"],
     "4eme": ["Maths", "Physique-Chimie"],
     "3eme": ["Maths", "Physique-Chimie"],
@@ -297,7 +297,7 @@ function normalizeSubject(name) {
 }
 
 // Avant : 'chimie-polymeres' ne correspondait jamais à "Chimie des polymères"
-const SUBJECTS_WITH_CALC = ['maths', 'physique-chimie', 'physique', 'chimie-des-polymeres'];
+const SUBJECTS_WITH_CALC = ['maths', 'physique-chimie', 'sciences-et-technologie', 'physique', 'chimie-des-polymeres'];
 
 function updateFloatingCalcVisibility() {
     const btn = $('floating-calc-btn');
@@ -452,7 +452,7 @@ function goToAuth() {
 
 // Étape 3 : Charger la liste des chapitres depuis Supabase
 function chaptersKey() {
-    return `${state.currentClassCode.trim()}|${state.currentSubject.toLowerCase().trim()}`;
+    return `${state.currentClassCode.trim()}|${normalizeSubject(state.currentSubject)}`;
 }
 
 // Extrait le titre <h1> d'un HTML SANS l'insérer dans la page
@@ -473,7 +473,7 @@ async function loadChapters() {
             .from('lessons')
             .select('chapter_number, content')
             .eq('class_id', state.currentClassCode)
-            .eq('subject_id', state.currentSubject.toLowerCase())
+            .eq('subject_id', normalizeSubject(state.currentSubject))
             .order('chapter_number', { ascending: true });
 
         if (error || !data || data.length === 0) {
@@ -605,7 +605,7 @@ async function prepareMultiQuiz() {
         .select('*')
         .in('chapter_number', selectedChapters)
         .eq('class_id', state.currentClassCode)
-        .eq('subject_id', state.currentSubject.toLowerCase());
+        .eq('subject_id', normalizeSubject(state.currentSubject));
 
     if (error || !data || data.length === 0) {
         return showToast("Aucune question trouvée pour ces chapitres.", "error");
@@ -779,7 +779,7 @@ async function displayLesson(num) {
             .select('content')
             .eq('chapter_number', num)
             .eq('class_id', state.currentClassCode.trim())
-            .eq('subject_id', state.currentSubject.toLowerCase().trim())
+            .eq('subject_id', normalizeSubject(state.currentSubject))
             .single();
 
         if (error || !data) {
@@ -837,7 +837,7 @@ async function openQuiz(chapterNum) {
         .from('quizzes') 
         .select('*')
         .eq('class_id', state.currentClassCode)
-        .eq('subject_id', state.currentSubject.toLowerCase())
+        .eq('subject_id', normalizeSubject(state.currentSubject))
         .eq('chapter_number', chapterNum);
 
     if (error || !data || data.length === 0) {
@@ -1158,7 +1158,7 @@ async function openFlashcards(chapterNum) {
         .from('flashcards')
         .select('*')
         .eq('class_id', state.currentClassCode.trim())
-        .eq('subject_id', state.currentSubject.toLowerCase().trim())
+        .eq('subject_id', normalizeSubject(state.currentSubject))
         .eq('chapter_number', chapterNum);
 
     if (error || !data || data.length === 0) return showToast("Pas encore de flashcards pour ce chapitre.", "info");
@@ -1227,7 +1227,7 @@ async function openExercises(chapterNum) {
         .from('exercises')
         .select('*')
         .eq('class_id', state.currentClassCode.trim())
-        .eq('subject_id', state.currentSubject.toLowerCase().trim())
+        .eq('subject_id', normalizeSubject(state.currentSubject))
         .eq('chapter_number', chapterNum);
 
     if (error || !data || data.length === 0) {
@@ -1310,7 +1310,7 @@ async function openFicheRecap(chapterNum) {
         .from('lessons')
         .select('recap') // <-- Changement ici
         .eq('class_id', state.currentClassCode.trim())
-        .eq('subject_id', state.currentSubject.toLowerCase().trim())
+        .eq('subject_id', normalizeSubject(state.currentSubject))
         .eq('chapter_number', chapterNum)
         .single();
 
@@ -1883,7 +1883,7 @@ async function openRecitation(chapterNum) {
         .from('flashcards')
         .select('*')
         .eq('class_id', state.currentClassCode)
-        .eq('subject_id', state.currentSubject.toLowerCase())
+        .eq('subject_id', normalizeSubject(state.currentSubject))
         .eq('chapter_number', chapterNum);
 
     if (error || !data || data.length === 0) return showToast("Pas encore de questions à réciter pour ce chapitre.", "info");
