@@ -978,7 +978,7 @@ function addMolChar(ch) { $('mol-input').value += ch; calculateComplexMass(); }
    ============================================================================= */
 const repCanvas = $('repereCanvas');
 const rCtx = repCanvas ? repCanvas.getContext('2d') : null;
-const R = { points: [], vectors: [], mode: 'point', snap: 1, range: 10, size: 400, start: null, drag: null, hover: null, mouse: null, names: 0, ready: false };
+const R = { points: [], vectors: [], mode: 'point', snap: 1, range: 10, size: 400, start: null, drag: null, dragVec: null, hover: null, hoverVec: null, mouse: null, names: 0, ready: false };
 const VEC_COLORS = ['#2f6fde', '#d9480f', '#2b8a3e', '#ae3ec9', '#e8590c', '#1098ad'];
 
 function rName() {
@@ -1008,6 +1008,14 @@ function setupRepere() {
         const [x, y] = rMath(px, py), s = R.snap;
         return [Math.max(-R.range, Math.min(R.range, Math.round(x / s) * s)), Math.max(-R.range, Math.min(R.range, Math.round(y / s) * s))];
     };
+    // Saisir un vecteur : on mémorise la position de départ de ses deux points
+    const grabVector = (v, px, py, e) => {
+        const a = R.points.find(p => p.id === v.from), b = R.points.find(p => p.id === v.to);
+        if (!a || !b) return false;
+        R.dragVec = { v, a, b, start: snapped(px, py), a0: [a.x, a.y], b0: [b.x, b.y] };
+        repCanvas.setPointerCapture(e.pointerId);
+        return true;
+    };
     repCanvas.addEventListener('pointerdown', e => {
         const [px, py] = pos(e);
         const hit = rFind(px, py);
@@ -1023,6 +1031,8 @@ function setupRepere() {
         }
         if (R.mode === 'point') {
             if (hit) { R.drag = hit; repCanvas.setPointerCapture(e.pointerId); return; }   // on peut aussi déplacer
+            const vh = rFindVector(px, py);
+            if (vh && grabVector(vh, px, py, e)) return;                                   // ou faire glisser un vecteur entier
             const [x, y] = snapped(px, py);
             if (R.points.some(p => p.x === x && p.y === y)) return;
             R.points.push({ id: Date.now() + Math.random(), name: rName(), x, y });
@@ -1040,7 +1050,11 @@ function setupRepere() {
             }
             updateInstructions(); return drawRepere();
         }
-        if (R.mode === 'move' && hit) { R.drag = hit; repCanvas.setPointerCapture(e.pointerId); }
+        if (R.mode === 'move') {
+            if (hit) { R.drag = hit; repCanvas.setPointerCapture(e.pointerId); return; }
+            const vh = rFindVector(px, py);
+            if (vh) grabVector(vh, px, py, e);
+        }
     });
     repCanvas.addEventListener('pointermove', e => {
         const [px, py] = pos(e);
@@ -1049,16 +1063,36 @@ function setupRepere() {
         $('mouse-coords').textContent = `x = ${frNum(mx)} ; y = ${frNum(my)}`;
         $('mouse-tooltip').textContent = `(${frNum(mx)} ; ${frNum(my)})`;
         R.hover = rFind(px, py);
-        repCanvas.style.cursor = R.drag ? 'grabbing' : R.hover ? (R.mode === 'delete' ? 'not-allowed' : 'pointer') : 'crosshair';
+        R.hoverVec = !R.hover && !R.drag && !R.dragVec && R.mode !== 'vector' ? rFindVector(px, py) || null : null;
+        repCanvas.style.cursor = R.drag || R.dragVec ? 'grabbing' : R.hover ? (R.mode === 'delete' ? 'not-allowed' : 'pointer')
+            : R.hoverVec ? (R.mode === 'delete' ? 'not-allowed' : 'grab') : 'crosshair';
         if (R.drag) {
             if (!R.points.some(p => p !== R.drag && p.x === mx && p.y === my)) { R.drag.x = mx; R.drag.y = my; }
         }
+        if (R.dragVec) {
+            // Translation : les deux extrémités bougent ensemble (le vecteur garde ses coordonnées)
+            const D = R.dragVec, lim = R.range;
+            let dx = mx - D.start[0], dy = my - D.start[1];
+            dx = Math.max(-lim - Math.min(D.a0[0], D.b0[0]), Math.min(lim - Math.max(D.a0[0], D.b0[0]), dx));
+            dy = Math.max(-lim - Math.min(D.a0[1], D.b0[1]), Math.min(lim - Math.max(D.a0[1], D.b0[1]), dy));
+            const na = [D.a0[0] + dx, D.a0[1] + dy], nb = [D.b0[0] + dx, D.b0[1] + dy];
+            const clash = R.points.some(p => p !== D.a && p !== D.b && ((p.x === na[0] && p.y === na[1]) || (p.x === nb[0] && p.y === nb[1])));
+            if (!clash) { D.a.x = na[0]; D.a.y = na[1]; D.b.x = nb[0]; D.b.y = nb[1]; }
+            if (dx || dy) D.moved = true;
+        }
         requestAnimationFrame(drawRepere);
     });
-    const end = () => { if (R.drag) { R.drag = null; renderRepereList(); } };
+    const end = () => {
+        const D = R.dragVec;
+        // simple clic sur un vecteur en mode Point (sans glisser) : on place un point comme d'habitude
+        if (D && !D.moved && R.mode === 'point' && !R.points.some(p => p.x === D.start[0] && p.y === D.start[1])) {
+            R.points.push({ id: Date.now() + Math.random(), name: rName(), x: D.start[0], y: D.start[1] });
+        }
+        if (R.drag || D) { R.drag = null; R.dragVec = null; renderRepereList(); requestAnimationFrame(drawRepere); }
+    };
     repCanvas.addEventListener('pointerup', end);
     repCanvas.addEventListener('pointercancel', end);
-    repCanvas.addEventListener('pointerleave', () => { R.mouse = null; R.hover = null; requestAnimationFrame(drawRepere); });
+    repCanvas.addEventListener('pointerleave', () => { R.mouse = null; R.hover = null; R.hoverVec = null; requestAnimationFrame(drawRepere); });
     window.addEventListener('resize', () => { if (repCanvas.offsetParent) drawRepere(); });
 }
 
@@ -1076,9 +1110,9 @@ function updateInstructions() {
     const t = $('repere-instruction'); if (!t) return;
     const s = R.snap === 1 ? 'nombres entiers' : 'demi-unités';
     t.innerHTML = {
-        point: `<strong>Point :</strong> clique sur la grille pour placer un point (aimanté aux ${s}). Tu peux aussi faire glisser un point.`,
+        point: `<strong>Point :</strong> clique sur la grille pour placer un point (aimanté aux ${s}). Tu peux faire glisser un point, ou attraper un vecteur pour le déplacer en entier.`,
         vector: R.start ? `<strong>Vecteur :</strong> clique sur le <strong>point d'arrivée</strong> (départ : ${R.start.name}).` : "<strong>Vecteur :</strong> clique d'abord sur le <strong>point de départ</strong>, puis sur le point d'arrivée.",
-        move: '<strong>Déplacer :</strong> fais glisser un point.',
+        move: '<strong>Déplacer :</strong> fais glisser un point, ou attrape un vecteur pour le déplacer avec ses deux points (ses coordonnées ne changent pas).',
         delete: '<strong>Gomme :</strong> clique sur un point ou un vecteur pour le supprimer.'
     }[R.mode];
 }
@@ -1140,7 +1174,9 @@ function drawRepere() {
         if (!a || !b) return;
         const [x1, y1] = rPx(a.x, a.y), [x2, y2] = rPx(b.x, b.y);
         const ang = Math.atan2(y2 - y1, x2 - x1);
-        ctx.strokeStyle = v.color; ctx.fillStyle = v.color; ctx.lineWidth = 2.4;
+        const active = R.hoverVec === v || (R.dragVec && R.dragVec.v === v);
+        if (active) { ctx.strokeStyle = v.color; ctx.globalAlpha = 0.18; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'butt'; }
+        ctx.strokeStyle = v.color; ctx.fillStyle = v.color; ctx.lineWidth = active ? 3.2 : 2.4;
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - 9 * Math.cos(ang), y2 - 9 * Math.sin(ang)); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x2, y2);
         ctx.lineTo(x2 - 13 * Math.cos(ang - 0.4), y2 - 13 * Math.sin(ang - 0.4));
@@ -1200,4 +1236,262 @@ function renderRepereList() {
     }
     box.innerHTML = h;
     typeset(box);
+}
+
+/* =============================================================================
+   6. CERCLE TRIGONOMÉTRIQUE
+   - mode « valeurs remarquables » (aimanté, valeurs exactes) ou « libre » (valeurs approchées)
+   - saisie d'un angle (17π/6, −3π/4, 150°) avec calcul de la mesure principale
+   - angles associés (−α, π − α, π + α, π/2 − α), tangente, flèches du clavier
+   ============================================================================= */
+const trigoCanvas = $('trigoCanvas');
+const tCtx = trigoCanvas ? trigoCanvas.getContext('2d') : null;
+const TG = { angle: 0, snap: true, assoc: false, tan: true, drag: false, size: 380, key: '', ready: false };
+// Angles remarquables de [0 ; 2π[, en degrés, dans l'ordre
+const TG_REM = [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330];
+const tgGcd = (a, b) => (b ? tgGcd(b, a % b) : Math.abs(a));
+
+// p·π/q en LaTeX (fraction réduite)
+function tgPi(p, q) {
+    if (p === 0) return '0';
+    const g = tgGcd(p, q); p /= g; q /= g;
+    const s = p < 0 ? '-' : '', a = Math.abs(p);
+    if (q === 1) return s + (a === 1 ? '' : a) + '\\pi';
+    return s + '\\frac{' + (a === 1 ? '' : a) + '\\pi}{' + q + '}';
+}
+// Version texte (canvas) : 5π/6, −π/3…
+function tgPiTxt(p, q) {
+    if (p === 0) return '0';
+    const g = tgGcd(p, q); p /= g; q /= g;
+    const s = p < 0 ? '−' : '', a = Math.abs(p);
+    return s + (a === 1 ? '' : a) + 'π' + (q === 1 ? '' : '/' + q);
+}
+const tgNorm = a => ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+// Degré entier si l'angle est un multiple exact d'un degré, sinon null
+function tgDeg(a) { const d = tgNorm(a) * 180 / Math.PI; const r = Math.round(d * 1e6) / 1e6; return Math.abs(r - Math.round(r)) < 1e-6 ? Math.round(r) % 360 : null; }
+
+// Valeurs exactes pour les angles remarquables
+function tgExact(a) {
+    const d = tgDeg(a); if (d === null) return null;
+    let ref = d % 180; if (ref > 90) ref = 180 - ref;
+    const T = { 0: ['1', '0', '0'], 30: ['\\frac{\\sqrt{3}}{2}', '\\frac{1}{2}', '\\frac{\\sqrt{3}}{3}'], 45: ['\\frac{\\sqrt{2}}{2}', '\\frac{\\sqrt{2}}{2}', '1'], 60: ['\\frac{1}{2}', '\\frac{\\sqrt{3}}{2}', '\\sqrt{3}'], 90: ['0', '1', null] };
+    if (!(ref in T)) return null;
+    const sg = v => (Math.abs(v) < 1e-9 ? 0 : Math.sign(v));
+    const sc = sg(Math.cos(a)), ss = sg(Math.sin(a)), [c, s, t] = T[ref];
+    const w = (sign, v) => (v === '0' || sign >= 0 ? v : '-' + v);
+    return { d, cos: w(sc, c), sin: w(ss, s), tan: t === null ? null : w(sc * ss, t) };
+}
+
+function setupTrigo() {
+    if (TG.ready || !trigoCanvas) return;
+    TG.ready = true;
+    trigoCanvas.style.touchAction = 'none';
+    const angleAt = e => {
+        const r = trigoCanvas.getBoundingClientRect();
+        const x = (e.clientX - r.left) * TG.size / r.width - TG.size / 2, y = TG.size / 2 - (e.clientY - r.top) * TG.size / r.height;
+        let a = tgNorm(Math.atan2(y, x));
+        // aimant : toujours en mode remarquable, à 3° près en mode libre
+        const d = a * 180 / Math.PI;
+        let best = null, bd = 1e9;
+        TG_REM.concat([360]).forEach(v => { const dd = Math.abs(v - d); if (dd < bd) { bd = dd; best = v; } });
+        if (TG.snap || bd < 3) a = (best % 360) * Math.PI / 180;
+        return a;
+    };
+    trigoCanvas.addEventListener('pointerdown', e => { TG.drag = true; trigoCanvas.setPointerCapture(e.pointerId); TG.angle = angleAt(e); tgSteps(''); tgRefresh(); });
+    trigoCanvas.addEventListener('pointermove', e => { if (TG.drag) { TG.angle = angleAt(e); tgRefresh(); } });
+    const end = () => { TG.drag = false; };
+    trigoCanvas.addEventListener('pointerup', end);
+    trigoCanvas.addEventListener('pointercancel', end);
+    window.addEventListener('resize', () => { if (trigoCanvas.offsetParent) drawTrigo(); });
+    // Flèches du clavier : angle remarquable suivant / précédent
+    document.addEventListener('keydown', e => {
+        if (!trigoCanvas.offsetParent || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        const d = tgNorm(TG.angle) * 180 / Math.PI, up = e.key === 'ArrowRight' || e.key === 'ArrowUp';
+        let next;
+        if (up) next = TG_REM.find(v => v > d + 1e-6); else next = [...TG_REM].reverse().find(v => v < d - 1e-6);
+        if (next === undefined) next = up ? 360 : TG_REM[TG_REM.length - 1];
+        TG.angle = (next % 360) * Math.PI / 180; tgSteps(''); tgRefresh();
+    });
+    $('tg-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') tgApply(); });
+}
+
+function initTrigo() {
+    setupTrigo();
+    requestAnimationFrame(() => { TG.key = ''; tgRefresh(); });
+}
+function tgToggle(k, v) { TG[k] = v; if (k === 'assoc') $('tg-assoc-box').hidden = !v; tgRefresh(); }
+function tgRefresh() { drawTrigo(); tgPanel(); }
+
+function drawTrigo() {
+    if (!tCtx || !trigoCanvas.offsetParent) return;
+    const S = TG.size = fitCanvas(trigoCanvas, tCtx, 440);
+    const ctx = tCtx, c = S / 2, r = S * 0.34, a = TG.angle;
+    const P = t => [c + r * Math.cos(t), c - r * Math.sin(t)];
+    ctx.clearRect(0, 0, S, S); ctx.fillStyle = '#fdfdff'; ctx.fillRect(0, 0, S, S);
+    // axes
+    ctx.strokeStyle = '#b8b8c8'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(8, c); ctx.lineTo(S - 8, c); ctx.moveTo(c, S - 8); ctx.lineTo(c, 8); ctx.stroke();
+    ctx.fillStyle = '#b8b8c8';
+    ctx.beginPath(); ctx.moveTo(S - 6, c); ctx.lineTo(S - 14, c - 4); ctx.lineTo(S - 14, c + 4); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(c, 6); ctx.lineTo(c - 4, 14); ctx.lineTo(c + 4, 14); ctx.fill();
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#80808f';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('O', c - 4, c + 3);
+    ctx.textAlign = 'center'; ctx.fillText('1', c + r + 8, c + 3); ctx.fillText('−1', c - r - 9, c + 3);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText('1', c - 5, c - r - 7); ctx.fillText('−1', c - 5, c + r + 8);
+    // cercle
+    ctx.strokeStyle = '#2d2d3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(c, c, r, 0, 2 * Math.PI); ctx.stroke();
+    // repères des angles remarquables (mesures principales)
+    ctx.font = (S < 330 ? 9.5 : 11) + 'px system-ui, sans-serif';
+    TG_REM.forEach(d => {
+        const t = d * Math.PI / 180, [x, y] = P(t);
+        ctx.fillStyle = '#c9bfe6'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 2 * Math.PI); ctx.fill();
+        const pd = d > 180 ? d - 360 : d, g = tgGcd(pd, 180);
+        const lab = tgPiTxt(pd / g, 180 / g);
+        const lr = r + (S < 330 ? 17 : 22);
+        ctx.fillStyle = '#9a93ad'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (d === 0 || d === 180) { ctx.textBaseline = 'bottom'; ctx.fillText(lab, c + (r + 14) * Math.cos(t) * (d === 0 ? 1.12 : 1.12), c - 4); }
+        else ctx.fillText(lab, c + lr * Math.cos(t), c - lr * Math.sin(t));
+    });
+    const [mx, my] = P(a), co = Math.cos(a), si = Math.sin(a);
+    // arc de l'angle
+    ctx.strokeStyle = '#8459cf'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(c, c, r * 0.2, 0, -tgNorm(a), true); ctx.stroke();
+    if (tgNorm(a) > 0.25) { ctx.fillStyle = '#8459cf'; ctx.font = 'bold 13px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('α', c + r * 0.3 * Math.cos(tgNorm(a) / 2), c - r * 0.3 * Math.sin(tgNorm(a) / 2)); }
+    // angles associés
+    if (TG.assoc) {
+        const assoc = [[-a, '−α', '#1098ad'], [Math.PI - a, 'π − α', '#e8590c'], [Math.PI + a, 'π + α', '#2b8a3e'], [Math.PI / 2 - a, 'π/2 − α', '#c2255c']];
+        ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#d0d0dc'; ctx.beginPath(); ctx.moveTo(c - r * 1.08, c + r * 1.08); ctx.lineTo(c + r * 1.08, c - r * 1.08); ctx.stroke();   // droite y = x
+        assoc.forEach(([t, , col]) => { const [x, y] = P(t); ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(x, y); ctx.stroke(); ctx.globalAlpha = 1; });
+        ctx.setLineDash([]);
+        assoc.forEach(([t, lab, col]) => {
+            const [x, y] = P(t);
+            ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 5, 0, 2 * Math.PI); ctx.fill();
+            ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const lx = c + r * 0.78 * Math.cos(t), ly = c - r * 0.78 * Math.sin(t), w = ctx.measureText(lab).width;
+            ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(lx - w / 2 - 3, ly - 8, w + 6, 16);
+            ctx.fillStyle = col; ctx.fillText(lab, lx, ly);
+        });
+    }
+    // tangente
+    if (TG.tan) {
+        ctx.strokeStyle = '#b2f2bb'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(c + r, 6); ctx.lineTo(c + r, S - 6); ctx.stroke();
+        if (Math.abs(co) > 1e-9) {
+            const tn = si / co, ty = c - r * tn, lim = c - 4;
+            if (Math.abs(r * tn) < lim) {
+                ctx.setLineDash([5, 4]); ctx.strokeStyle = '#6bcb77'; ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(c + r, ty); ctx.stroke(); ctx.setLineDash([]);
+                ctx.strokeStyle = '#2b8a3e'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(c + r, c); ctx.lineTo(c + r, ty); ctx.stroke();
+                ctx.fillStyle = '#2b8a3e'; ctx.beginPath(); ctx.arc(c + r, ty, 4, 0, 2 * Math.PI); ctx.fill();
+                ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                const tx = c + r + 13; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(tx, ty, 8, 0, 2 * Math.PI); ctx.fill();
+                ctx.strokeStyle = '#2b8a3e'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.fillStyle = '#2b8a3e'; ctx.fillText('T', tx, ty + 0.5);
+            } else {
+                ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#2b8a3e'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+                ctx.fillText(tn > 0 ? 'T très haut ↑' : 'T très bas ↓', c + r + 5, tn > 0 ? 8 : S - 22);
+            }
+        }
+    }
+    // projections et segments cos / sin
+    ctx.setLineDash([5, 3]); ctx.lineWidth = 1.3;
+    ctx.strokeStyle = '#e03131'; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, c); ctx.stroke();
+    ctx.strokeStyle = '#1c7ed6'; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(c, my); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#e03131'; ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(mx, c); ctx.stroke();
+    ctx.strokeStyle = '#1c7ed6'; ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(c, my); ctx.stroke();
+    ctx.lineCap = 'butt';
+    // rayon et point M
+    ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(mx, my); ctx.stroke();
+    ctx.fillStyle = '#8459cf'; ctx.beginPath(); ctx.arc(mx, my, 7.5, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = 'bold 13px system-ui, sans-serif'; ctx.fillStyle = '#2d2d3a';
+    // « M » à l'intérieur du cercle, pour ne pas masquer les repères d'angles
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('M', mx - 17 * co, my + 17 * si);
+    // étiquettes cos et sin sur les axes
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    if (Math.abs(co) > 0.12) { ctx.fillStyle = '#e03131'; ctx.textAlign = 'center'; ctx.textBaseline = si >= 0 ? 'top' : 'bottom'; ctx.fillText('cos α', (c + mx) / 2, c + (si >= 0 ? 5 : -5)); }
+    if (Math.abs(si) > 0.12) { ctx.fillStyle = '#1c7ed6'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText('sin α', c - 5, (c + my) / 2); }
+}
+
+// Panneau de valeurs : exactes si l'angle est remarquable, approchées sinon
+function tgPanel() {
+    const a = TG.angle, ex = tgExact(a);
+    let key, rad, deg, cos, sin, tan, principal;
+    if (ex) {
+        const d = ex.d, g = tgGcd(d, 180), pd = d > 180 ? d - 360 : d, g2 = tgGcd(pd, 180);
+        rad = tgPi(d / g, 180 / g); principal = tgPi(pd / g2, 180 / g2);
+        deg = String(d); cos = ex.cos; sin = ex.sin; tan = ex.tan === null ? '\\text{non définie}' : ex.tan;
+        key = 'e' + d;
+    } else {
+        const n = tgNorm(a), d = n * 180 / Math.PI, pd = d > 180 ? d - 360 : d, di = tgDeg(a);
+        const f = v => frNum(v, 3).replace('−', '-').replace(',', '{,}');
+        if (di !== null) {   // degré entier : la mesure en radians reste exacte
+            const g = tgGcd(di, 180), pdi = di > 180 ? di - 360 : di, g2 = tgGcd(pdi, 180);
+            rad = tgPi(di / g, 180 / g); principal = tgPi(pdi / g2, 180 / g2); deg = String(di);
+        } else {
+            rad = '\\approx ' + f(n) + ' \\approx ' + f(n / Math.PI) + '\\pi';
+            principal = '\\approx ' + f(pd * Math.PI / 180);
+            deg = '≈ ' + frNum(d, 1);
+        } cos = '\\approx ' + f(Math.cos(a)); sin = '\\approx ' + f(Math.sin(a));
+        tan = Math.abs(Math.cos(a)) < 1e-9 ? '\\text{non définie}' : '\\approx ' + f(Math.tan(a));
+        key = 'f' + n.toFixed(4);
+    }
+    if (key === TG.key) return;
+    TG.key = key;
+    clearTimeout(TG.tm);
+    const apply = () => {
+    $('val-angle-deg').textContent = deg;
+    $('val-angle-rad').innerHTML = `$${rad}$`;
+    $('tg-principal').innerHTML = `Mesure principale (dans $]-\\pi\\,;\\,\\pi]$) : $${principal}$`;
+    $('val-cos').innerHTML = `$${cos}$`; $('val-sin').innerHTML = `$${sin}$`; $('val-tan').innerHTML = `$${tan}$`;
+    $('tg-coords').innerHTML = `$M(\\cos\\alpha\\,;\\,\\sin\\alpha)$ avec $\\cos^2\\alpha+\\sin^2\\alpha=1$`;
+    typeset(['val-angle-rad', 'tg-principal', 'val-cos', 'val-sin', 'val-tan', 'tg-coords'].map(id => $(id)));
+    };
+    // pendant un glissement en mode libre, on évite de relancer MathJax à chaque pixel
+    if (TG.drag && !ex) TG.tm = setTimeout(apply, 120); else apply();
+}
+
+// Lecture d'un angle saisi : « 17π/6 », « -3pi/4 », « 2π », « 150° », « 150 »
+function tgParse(str) {
+    let s = String(str || '').replace(/\s+/g, '').replace(/pi/gi, 'π').replace(/[−–]/g, '-').replace(',', '.');
+    if (!s) return null;
+    let m = s.match(/^([+-]?\d*)π(?:\/(\d+))?$/) || s.match(/^\(([+-]?\d*)π\)\/(\d+)$/);
+    if (m) { const p = m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : parseInt(m[1], 10), q = m[2] ? parseInt(m[2], 10) : 1; if (!q) return null; const g = tgGcd(p, q) || 1; return { p: p / g, q: q / g, rad: p * Math.PI / q }; }
+    m = s.match(/^([+-]?\d+)\/(\d+)π$/);
+    if (m) { const p = parseInt(m[1], 10), q = parseInt(m[2], 10); if (!q) return null; const g = tgGcd(p, q) || 1; return { p: p / g, q: q / g, rad: p * Math.PI / q }; }
+    m = s.match(/^([+-]?\d+(?:\.\d+)?)(°|deg)?$/);
+    if (m) {
+        const v = parseFloat(m[1]);
+        if (Number.isInteger(v)) { const g = tgGcd(v, 180) || 1; return { p: v / g, q: 180 / g, rad: v * Math.PI / 180, deg: true }; }
+        return { rad: v * Math.PI / 180, deg: true };
+    }
+    return null;
+}
+function tgSteps(html) { const b = $('tg-steps'); if (b) { b.innerHTML = html; if (html) typeset(b); } }
+function tgInsertPi() { const i = $('tg-input'); if (!i) return; const p = i.selectionStart ?? i.value.length; i.value = i.value.slice(0, p) + 'π' + i.value.slice(i.selectionEnd ?? p); i.focus(); i.setSelectionRange(p + 1, p + 1); }
+function tgApply() {
+    const v = tgParse($('tg-input').value);
+    if (!v) { tgSteps('<p class="tg-err">Je n\'ai pas compris. Exemples : <code>17π/6</code>, <code>-3π/4</code>, <code>2π</code>, <code>150°</code>.</p>'); return; }
+    let h = '';
+    if (v.p !== undefined) {
+        const { p, q } = v;
+        let pp = ((p % (2 * q)) + 2 * q) % (2 * q); if (pp > q) pp -= 2 * q;      // mesure principale dans ]−π ; π]
+        const k = (p - pp) / (2 * q);
+        const given = v.deg ? `${p * 180 / q}^\\circ = ${tgPi(p, q)}` : tgPi(p, q);
+        const kTxt = k === 0 ? '' : ` ${k > 0 ? '+' : '-'} ${Math.abs(k) === 1 ? '' : Math.abs(k) + ' \\times '}2\\pi`;
+        h += `<p>$${given}${k === 0 ? '' : ` = ${tgPi(pp, q)}${kTxt}`}$</p>`;
+        if (k !== 0) h += `<p>On a enlevé ${Math.abs(k) === 1 ? 'un tour' : Math.abs(k) + ' tours'} ($2\\pi$ par tour) : le point $M$ est le même.</p>`;
+        h += `<p><strong>Mesure principale :</strong> $${tgPi(pp, q)}$${v.deg ? '' : `, soit $${frNum(pp * 180 / q, 2).replace('−', '-').replace(',', '{,}')}^\\circ$`}.</p>`;
+        TG.angle = pp * Math.PI / q;
+        if (!tgExact(TG.angle)) h += '<p class="tg-note">Ce n\'est pas un angle remarquable : les valeurs affichées sont approchées.</p>';
+    } else {
+        TG.angle = v.rad;
+        h += `<p>Angle placé : environ $${frNum(tgNorm(v.rad) * 180 / Math.PI, 2).replace(',', '{,}')}^\\circ$ (valeurs approchées).</p>`;
+    }
+    if (!/π|pi|°|deg/i.test($('tg-input').value) && v.deg) h += '<p class="tg-note">Nombre sans π : je l\'ai lu en degrés. Ajoute π pour des radians.</p>';
+    tgSteps(h); tgRefresh();
 }

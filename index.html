@@ -3437,6 +3437,40 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
     .lesson-container .definition, .lesson-container .propriete, .lesson-container .formule-box { padding: 1rem 0.8rem; margin: 1.1rem 0; }
     .lesson-container ol, .lesson-container ul { padding-left: 1.2em; }
 }
+
+/* --- CERCLE TRIGONOMÉTRIQUE (v2) --- */
+#view-tool-trigo .trigo-visual-card { flex: 1 1 360px; max-width: 480px; min-width: 0; }
+.tg-canvas-wrap { width: 100%; display: flex; justify-content: center; }
+#trigoCanvas { border: none; background: transparent; cursor: grab; }
+#trigoCanvas:active { cursor: grabbing; }
+.tg-toggles { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: .88rem; color: #555; margin-top: 4px; }
+.tg-toggles label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.tg-toggles input { accent-color: var(--brand-school); width: 16px; height: 16px; }
+#view-tool-trigo .trigo-data-panel { min-width: 0; flex: 1 1 320px; }
+#view-tool-trigo .angle-display-box { margin-bottom: 0; flex-wrap: wrap; }
+#view-tool-trigo .angle-col { width: auto; min-width: 110px; }
+.tg-principal { margin: 0; text-align: center; font-size: .9rem; color: #666; }
+.tg-input-card { background: #fff; border-radius: 12px; padding: 15px; box-shadow: 0 4px 15px rgba(0,0,0,.05); }
+.tg-input-card .card-title { font-size: 1rem; margin: 0 0 10px; }
+.tg-input-row { display: flex; gap: 6px; }
+.tg-input-row input { flex: 1; min-width: 0; padding: 10px 12px; border: 2px solid #e4def5; border-radius: 10px; font: inherit; font-size: 1rem; }
+.tg-input-row input:focus { outline: none; border-color: var(--brand-school); }
+.tg-input-row button { border: none; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; padding: 0 14px; }
+.tg-pi { background: #f3eeff; color: var(--brand-school); font-size: 1.1rem; }
+.tg-go { background: var(--brand-school); color: #fff; }
+.tg-steps p { margin: 8px 0 0; line-height: 1.5; }
+.tg-steps .tg-note { font-size: .85rem; color: #777; }
+.tg-steps .tg-err { color: #c92a2a; }
+.tg-assoc { background: #fff; border-radius: 12px; padding: 15px; box-shadow: 0 4px 15px rgba(0,0,0,.05); }
+.tg-assoc .card-title { font-size: 1rem; margin: 0 0 10px; }
+.tg-assoc-grid { display: grid; gap: 8px; font-size: .88rem; }
+.tg-assoc-grid > div { border-left: 4px solid var(--c); padding: 4px 10px; background: #fafafe; border-radius: 6px; }
+.tg-assoc-grid strong { color: var(--c); }
+@media (max-width: 520px) {
+    #view-tool-trigo .grid-values { flex-wrap: wrap; }
+    #view-tool-trigo .val-box { flex: 1 1 30%; min-width: 0; }
+    #view-tool-trigo .trigo-visual-card { padding: 12px 6px; }
+}
 </style>
 
 <script defer src="https://unpkg.com/mathlive@0.111.4"></script>
@@ -3816,29 +3850,31 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
             <h2 class="view-title">Cercle Trigonométrique</h2>
 
             <div class="trigo-layout">
-                
+
                 <div class="trigo-visual-card">
-                    <canvas id="trigoCanvas" width="400" height="400"></canvas>
-                    <p class="instruction">👆 Glisse sur le cercle pour changer l'angle</p>
+                    <div class="tg-canvas-wrap"><canvas id="trigoCanvas" width="380" height="380" aria-label="Cercle trigonométrique interactif"></canvas></div>
+                    <p class="instruction">👆 Fais glisser le point M sur le cercle (ou utilise les flèches ← → du clavier)</p>
+                    <div class="tg-toggles">
+                        <label><input type="checkbox" checked onchange="tgToggle('snap', this.checked)"> Aimanter aux angles remarquables</label>
+                        <label><input type="checkbox" checked onchange="tgToggle('tan', this.checked)"> Tangente</label>
+                        <label><input type="checkbox" onchange="tgToggle('assoc', this.checked)"> Angles associés</label>
+                    </div>
                 </div>
 
                 <div class="trigo-data-panel">
-                                    
-                <div class="angle-display-box">
-                    
-                    <div class="angle-col">
-                        <span class="angle-label">DEGRÉS</span>
-                        <span id="val-angle-deg" class="angle-value serif-font">0</span>
-                    </div>
-                    
-                    <div class="angle-separator">=</div>
 
-                    <div class="angle-col">
-                        <span class="angle-label">RADIANS</span>
-                        <span id="val-angle-rad" class="angle-value serif-font">0</span>
+                    <div class="angle-display-box">
+                        <div class="angle-col">
+                            <span class="angle-label">DEGRÉS</span>
+                            <span id="val-angle-deg" class="angle-value serif-font">0</span>
+                        </div>
+                        <div class="angle-separator">=</div>
+                        <div class="angle-col">
+                            <span class="angle-label">RADIANS</span>
+                            <span id="val-angle-rad" class="angle-value serif-font">0</span>
+                        </div>
                     </div>
-
-                </div>
+                    <p id="tg-principal" class="tg-principal"></p>
 
                     <div class="grid-values">
                         <div class="val-box cos-box">
@@ -3852,6 +3888,27 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
                         <div class="val-box tan-box">
                             <span class="label">tan(&alpha;)</span>
                             <span id="val-tan" class="result">0</span>
+                        </div>
+                    </div>
+                    <p id="tg-coords" class="tg-principal"></p>
+
+                    <div class="data-card tg-input-card">
+                        <h3 class="card-title">🎯 Placer un angle et trouver sa mesure principale</h3>
+                        <div class="tg-input-row">
+                            <input id="tg-input" type="text" inputmode="text" autocomplete="off" placeholder="ex. 17π/6, -3π/4 ou 150°" aria-label="Angle à placer">
+                            <button type="button" class="tg-pi" onclick="tgInsertPi()">π</button>
+                            <button type="button" class="tg-go" onclick="tgApply()">Placer</button>
+                        </div>
+                        <div id="tg-steps" class="tg-steps"></div>
+                    </div>
+
+                    <div id="tg-assoc-box" class="data-card tg-assoc" hidden>
+                        <h3 class="card-title">🔁 Angles associés</h3>
+                        <div class="tg-assoc-grid">
+                            <div style="--c:#1098ad"><strong>−α</strong> (symétrie par rapport à l'axe des abscisses)<br>\(\cos(-\alpha)=\cos\alpha\) ; \(\sin(-\alpha)=-\sin\alpha\)</div>
+                            <div style="--c:#e8590c"><strong>π − α</strong> (symétrie par rapport à l'axe des ordonnées)<br>\(\cos(\pi-\alpha)=-\cos\alpha\) ; \(\sin(\pi-\alpha)=\sin\alpha\)</div>
+                            <div style="--c:#2b8a3e"><strong>π + α</strong> (symétrie par rapport à O)<br>\(\cos(\pi+\alpha)=-\cos\alpha\) ; \(\sin(\pi+\alpha)=-\sin\alpha\)</div>
+                            <div style="--c:#c2255c"><strong>π/2 − α</strong> (symétrie par rapport à la droite y = x)<br>\(\cos(\tfrac{\pi}{2}-\alpha)=\sin\alpha\) ; \(\sin(\tfrac{\pi}{2}-\alpha)=\cos\alpha\)</div>
                         </div>
                     </div>
 
