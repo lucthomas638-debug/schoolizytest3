@@ -3429,6 +3429,14 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
     .tree-inputs { grid-template-columns: minmax(0, 1fr); }
     .st-kpi b { font-size: 1.15rem; }
 }
+
+/* --- COURS SUR TÉLÉPHONE : marges réduites (avant : à peine 180 px de texte utile sur un écran de 390 px) --- */
+@media (max-width: 600px) {
+    .view.container { padding-left: 10px; padding-right: 10px; }
+    .lesson-container { padding: 1.2rem 0.9rem; }
+    .lesson-container .definition, .lesson-container .propriete, .lesson-container .formule-box { padding: 1rem 0.8rem; margin: 1.1rem 0; }
+    .lesson-container ol, .lesson-container ul { padding-left: 1.2em; }
+}
 </style>
 
 <script defer src="https://unpkg.com/mathlive@0.111.4"></script>
