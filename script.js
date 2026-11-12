@@ -1030,6 +1030,9 @@ function finishQuiz(chapterNum) {
     // On affiche le résultat (on passe isTimeAttack pour le label personnalisé)
     showQuizResult(finalScore, totalQuestionsComptees, container, chapterNum);
 
+    // « Mes erreurs » : les questions ratées sont enregistrées pour être reposées plus tard
+    if (typeof recordQuizMistakes === 'function') recordQuizMistakes(quizData, userAnswers, container);
+
     // 5. RESET DE L'ÉTAT ET TRAITEMENT FINAL
     isTimeAttack = false;
 
