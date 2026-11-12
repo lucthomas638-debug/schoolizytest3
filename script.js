@@ -325,13 +325,31 @@ function toggleFloatingCalc() {
     popup.style.display = willOpen ? 'flex' : 'none';
 }
 
+// Matières qui ont vraiment du contenu (vue Supabase available_subjects) : on masque les matières vides
+let AVAILABLE = null;
+async function loadAvailable() {
+    try {
+        const { data, error } = await sb.from('available_subjects').select('class_id, subject_id');
+        if (!error && data && data.length) { AVAILABLE = new Set(data.map(r => r.class_id + '|' + r.subject_id)); searchIndex = null; updateLevelButtons(); }
+    } catch (e) { /* hors ligne : on affiche tout */ }
+}
+const hasContent = (code, subj) => !AVAILABLE || AVAILABLE.has(code + '|' + normalizeSubject(subj));
+const visibleSubjects = code => (subjectsData[code] || []).filter(s => hasContent(code, s));
+const visibleClasses = level => (levelsData[level] || []).filter(c => visibleSubjects(c.code).length);
+function updateLevelButtons() {
+    document.querySelectorAll('[onclick^="openLevelPage("]').forEach(b => {
+        const lvl = (b.getAttribute('onclick').match(/openLevelPage\('([^']+)'/) || [])[1];
+        if (lvl) b.hidden = !visibleClasses(lvl).length;
+    });
+}
+
 function openLevelPage(levelKey) {
     state.currentLevelGroup = levelKey;
     const titles = { 'primaire': 'Primaire', 'college': 'Collège', 'lycee': 'Lycée', 'superieur': 'Supérieur' };
     document.getElementById('level-title').innerText = titles[levelKey] || "Niveau";
     const grid = document.getElementById('classes-grid');
     grid.innerHTML = '';
-    (levelsData[levelKey] || []).forEach(cls => {
+    visibleClasses(levelKey).forEach(cls => {
         const card = document.createElement('div');
         card.className = 'class-btn';
         card.innerHTML = `<h3>${cls.name}</h3>`;
@@ -349,7 +367,7 @@ function openSubjectsPage(classCode, className) {
     document.getElementById('subject-title').innerText = className;
     const grid = document.getElementById('subjects-grid');
     grid.innerHTML = '';
-    (subjectsData[classCode] || []).forEach(subj => {
+    visibleSubjects(classCode).forEach(subj => {
         const card = document.createElement('div');
         card.className = 'subject-card';
         card.innerHTML = `<h3>${subj}</h3>`;
@@ -372,9 +390,9 @@ let searchIndex = null;
 function getSearchIndex() {
     if (!searchIndex) {
         searchIndex = [];
-        for (const [code, subs] of Object.entries(subjectsData)) {
+        for (const code of Object.keys(subjectsData)) {
             const info = getClassInfo(code);
-            subs.forEach(s => searchIndex.push({ s, code, info, key: `${s} ${info.name}`.toLowerCase() }));
+            visibleSubjects(code).forEach(s => searchIndex.push({ s, code, info, key: `${s} ${info.name}`.toLowerCase() }));
         }
     }
     return searchIndex;
@@ -672,6 +690,7 @@ function toggleMultiSelectionMode() {
 }
 
 function startSurvivalMode(chapterNum) {
+    state.currentChapter = chapterNum;
     // 1. On affiche la vue du quiz immédiatement
     navigateTo('view-quiz');
 
@@ -720,6 +739,7 @@ function startSurvivalMode(chapterNum) {
 }
 
 function launchSurvieLogic(chapterNum) {
+    state.currentChapter = chapterNum;
     isTimeAttack = true;
     timeLeft = 60;
     currentStep = 0;
@@ -748,6 +768,7 @@ function launchSurvieLogic(chapterNum) {
 }
 
 function startGlobalTimer(chapterNum) {
+    state.currentChapter = chapterNum;
     if (quizTimer) clearInterval(quizTimer);
     
     quizTimer = setInterval(() => {
@@ -769,6 +790,7 @@ function startGlobalTimer(chapterNum) {
 }
 
 async function displayLesson(num) {
+    state.currentChapter = num;
     // 1. Le contenu a souvent déjà été téléchargé par loadChapters() : on le réutilise
     const cached = (chaptersCache.get(chaptersKey()) || []).find(c => c.chapter_number == num);
     let content = cached ? cached.content : null;
@@ -822,6 +844,7 @@ function shuffleArray(array) {
 // --- FONCTION POUR CHARGER LE QUIZ DEPUIS SUPABASE ---
 
 async function openQuiz(chapterNum) {
+    state.currentChapter = chapterNum;
     console.log("DÉMARRAGE DU QUIZ - CHAPITRE UNIQUE :", chapterNum);
     
     // 1. Reset des variables et masquage du timer
@@ -860,6 +883,7 @@ function quizChapterTag(q) {
 }
 
 function renderQuizSlide(chapterNum) {
+    state.currentChapter = chapterNum;
     const container = document.getElementById('quiz-container');
     const q = quizData[currentStep];
     const isLast = currentStep === quizData.length - 1;
@@ -957,6 +981,7 @@ function changeSlide(direction, chapterNum) {
 }
 
 function finishQuiz(chapterNum) {
+    state.currentChapter = chapterNum;
     // 1. ARRÊT DU SYSTÈME DE CHRONO
     if (quizTimer) {
         clearInterval(quizTimer);
@@ -1150,6 +1175,7 @@ function showQuizResult(score, total, container, chapterNum) {
 // Flashcards 
 
 async function openFlashcards(chapterNum) {
+    state.currentChapter = chapterNum;
     const container = document.getElementById('flashcards-grid-container');
     if (!container) return;
 
@@ -1212,6 +1238,7 @@ async function openFlashcards(chapterNum) {
 // Exercice
 
 async function openExercises(chapterNum) {
+    state.currentChapter = chapterNum;
     const container = document.getElementById('final-exercise-list');
     
     // Sécurité anti-null
@@ -1297,6 +1324,7 @@ function toggleCorrection(id) {
 // Fiche Récapitulative 
 
 async function openFicheRecap(chapterNum) {
+    state.currentChapter = chapterNum;
     const header = document.getElementById('fiche-header');
     const contentBox = document.getElementById('fiche-content');
     
@@ -1705,6 +1733,7 @@ function togglePomodoro() {
 
 // 1. Initialisation de la vue Récitation
 async function openRecitation(chapterNum) {
+    state.currentChapter = chapterNum;
     stopReciteTimers();
     currentChapterForReset = chapterNum;
     speedrunHistory = []; // Reset historique
@@ -2113,6 +2142,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     updateFloatingCalcVisibility();
+    loadAvailable();
+    initFeedback();
 
     // Formulaire de compte : état initial (inscription) + date de naissance max = aujourd'hui
     if ($('reg-birth')) $('reg-birth').max = new Date().toISOString().slice(0, 10);
@@ -2138,6 +2169,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Ex. https://lucthomas638-debug.github.io/schoolizytest3/
 const SITE_URL = location.origin + location.pathname.replace(/[^/]*$/, '');
 const CGU_VERSION = '2026-11';
+const SMS_ENABLED = false;
 
 /* --- RÈGLES DU MOT DE PASSE ---
    À garder identiques aux réglages Supabase (Authentication > Email > Password requirements) */
@@ -2233,7 +2265,8 @@ function updateAgeFields() {
     const age = ageFromBirthDate($('reg-birth').value);
     const known = age !== null && age >= 3 && age <= 120;
     $('minor-fields').hidden = !(known && age < 15);
-    $('adult-fields').hidden = !(known && age >= 15);
+    // Rappels par SMS : pas encore proposés (aucun prestataire d'envoi), on ne demande donc pas le numéro
+    $('adult-fields').hidden = !SMS_ENABLED || !(known && age >= 15);
 }
 
 // 1. Basculer entre Inscription, Connexion et Mot de passe oublié
@@ -2588,3 +2621,67 @@ function calculerMoyenneCible() {
     }
 }
 
+
+
+/* =============================================================================
+   AVIS ET SIGNALEMENTS (bouton « Ton avis ») + bandeau bêta
+   Les messages vont dans la table Supabase « feedback » (écriture seule depuis le site).
+   ============================================================================= */
+const FB = { kind: 'avis', rating: 0 };
+function initFeedback() {
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('fb-modal') && $('fb-modal').style.display !== 'none') closeFeedback(); });
+    document.querySelector('.nav-offres-badge')?.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFeedback(); } });
+    try { if (!localStorage.getItem('beta-banner-closed') && $('beta-banner')) $('beta-banner').hidden = false; } catch (e) { if ($('beta-banner')) $('beta-banner').hidden = false; }
+}
+function closeBetaBanner() { $('beta-banner').hidden = true; try { localStorage.setItem('beta-banner-closed', '1'); } catch (e) { /* stockage indisponible */ } }
+// Où se trouve l'élève (envoyé avec l'avis pour retrouver la page)
+function feedbackContext() {
+    const v = document.querySelector('.view.active');
+    const ctx = { view: v ? v.id : '' };
+    if (state.currentClassCode) ctx.classe = state.currentClassCode;
+    if (state.currentSubject) ctx.matiere = normalizeSubject(state.currentSubject);
+    if (v && /lesson|quiz|flashcards|fiche|final-exercises|recite/.test(v.id)) {
+        const h = document.querySelector('#lesson-container h1, .view.active h1');
+        if (h) ctx.titre = h.textContent.trim().slice(0, 120);
+        if (state.currentChapter) ctx.chapitre = state.currentChapter;
+    }
+    return ctx;
+}
+function feedbackWhere(ctx) {
+    const names = { 'view-home': 'Accueil', 'view-outils': 'Outils', 'view-lesson': 'Cours', 'view-quiz': 'Quiz', 'view-flashcards': 'Flashcards', 'view-fiche': 'Fiche récap', 'view-final-exercises': 'Exercices', 'view-chapters': 'Liste des chapitres', 'view-erreurs': 'Mes erreurs' };
+    let w = names[ctx.view] || (ctx.view.startsWith('view-tool-') ? 'Outil « ' + ((document.querySelector('.view.active .view-title') || {}).textContent || '').trim() + ' »' : 'Page en cours');
+    if (ctx.classe && /lesson|quiz|flashcards|fiche|exercises|chapters|mode|recite/.test(ctx.view)) w += ` · ${getClassInfo(ctx.classe).name}${state.currentSubject ? ' · ' + state.currentSubject : ''}`;
+    if (ctx.titre) w += ` · ${ctx.titre}`;
+    return w;
+}
+function openFeedback(kind) {
+    FB.ctx = feedbackContext();
+    $('fb-where').textContent = feedbackWhere(FB.ctx);
+    $('fb-msg').value = ''; $('fb-status').textContent = ''; $('fb-send').disabled = false;
+    fbKind(kind || 'avis'); fbRate(0);
+    $('fb-modal').style.display = 'flex';
+    setTimeout(() => $('fb-msg').focus(), 50);
+}
+function closeFeedback() { $('fb-modal').style.display = 'none'; }
+function fbKind(k) {
+    FB.kind = k;
+    document.querySelectorAll('.fb-kind').forEach(b => b.classList.toggle('active', b.dataset.k === k));
+    $('fb-msg').placeholder = { bug: 'Qu\'est-ce qui ne marche pas ? Qu\'as-tu fait juste avant ?', erreur: 'Quelle erreur as-tu repérée (chapitre, question…) ?', idee: 'Quelle idée aimerais-tu voir sur Schoolizy ?', avis: 'Qu\'est-ce qui te plaît, qu\'est-ce qui t\'agace ?' }[k];
+    $('fb-rating').hidden = k !== 'avis';
+}
+function fbRate(n) { FB.rating = n; document.querySelectorAll('.fb-star').forEach((b, i) => b.classList.toggle('on', i < n)); }
+async function sendFeedback() {
+    const msg = $('fb-msg').value.trim(), st = $('fb-status');
+    if (msg.length < 3) { st.textContent = 'Écris au moins quelques mots 🙂'; return; }
+    $('fb-send').disabled = true; st.textContent = 'Envoi…';
+    const row = { kind: FB.kind, message: msg.slice(0, 2000), rating: FB.kind === 'avis' && FB.rating ? FB.rating : null, page: feedbackWhere(FB.ctx).slice(0, 200), context: FB.ctx, user_agent: navigator.userAgent.slice(0, 300) };
+    try {
+        const { error } = await sb.from('feedback').insert(row);
+        if (error) throw error;
+        st.textContent = '✅ Merci ! Ton message a bien été envoyé.';
+        setTimeout(closeFeedback, 1600);
+    } catch (e) {
+        $('fb-send').disabled = false;
+        st.textContent = '❌ L\'envoi a échoué. Réessaie, ou écris-nous à schoolizycontact@gmail.com.';
+    }
+}

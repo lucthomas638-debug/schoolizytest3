@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Schoolizy – Réviser du CP au Master : cours, quiz et outils</title>
-    <meta name="description" content="Schoolizy, la plateforme de révision du CP au Master : cours, fiches récap, quiz, flashcards, exercices corrigés et outils (cercle trigo, tableau périodique, convertisseur…).">
+    <meta name="description" content="Schoolizy, la plateforme de révision du CP au Master : cours, fiches récap, quiz, flashcards, exercices corrigés et plus de 25 outils gratuits (Python, géométrie, tableaux de variations, simulateurs de physique…).">
     <meta name="theme-color" content="#8459cf">
 
     <!-- Aperçu quand le lien est partagé (WhatsApp, Discord, réseaux…) -->
@@ -3585,6 +3585,28 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
 .ly-wrap [hidden] { display: none !important; }
 #ci-svg, .op-scroll { overflow-x: auto; }
 @media (max-width: 600px) { .ci-svg { min-width: 520px; } .op-svg { min-width: 600px; } }
+
+/* --- Bêta : bandeau et avis --- */
+.beta-banner { display: flex; align-items: center; gap: 10px; justify-content: center; background: #fff8e6; border-bottom: 1px solid #f5d98b; color: #6b5200; font-size: .9rem; padding: 8px 14px; text-align: center; }
+.beta-banner[hidden] { display: none; }
+.beta-link { border: none; background: #fff; border: 1px solid #f0c75e; border-radius: 999px; padding: 2px 9px; font: inherit; font-weight: 700; color: #6b5200; cursor: pointer; }
+.beta-x { border: none; background: transparent; color: #8a6d00; font-size: 1rem; cursor: pointer; padding: 4px 8px; }
+.modal-card.fb-box { position: relative; max-width: 520px; width: calc(100% - 32px); text-align: left; }
+.fb-close { position: absolute; top: 10px; right: 12px; border: none; background: transparent; font-size: 1.1rem; cursor: pointer; color: #888; }
+.fb-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.fb-kind { border: 2px solid #e6e1f2; background: #fff; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; color: #555; }
+.fb-kind.active { border-color: var(--brand-school); background: #f6f2fd; color: var(--brand-school); }
+.fb-rating { display: flex; align-items: center; gap: 2px; margin-bottom: 8px; color: #666; font-size: .9rem; }
+.fb-rating[hidden] { display: none; }
+.fb-rating span { margin-right: 6px; }
+.fb-star { border: none; background: none; font-size: 1.5rem; color: #ddd; cursor: pointer; padding: 0 2px; }
+.fb-star.on { color: #f5a623; }
+#fb-msg { width: 100%; box-sizing: border-box; border: 2px solid #e6e1f2; border-radius: 12px; padding: 10px 12px; font: inherit; resize: vertical; }
+#fb-msg:focus { outline: none; border-color: var(--brand-school); }
+.fb-box .fb-where { font-size: .85rem; color: #555; margin: 8px 0 4px; }
+.fb-box .fb-note { font-size: .78rem; color: #999; margin: 0 0 12px; }
+.fb-box .fb-status { margin: 10px 0 0; font-weight: 600; }
+[onclick^="openLevelPage("][hidden] { display: none !important; }
 </style>
 
 <script defer src="https://unpkg.com/mathlive@0.111.4"></script>
@@ -3598,8 +3620,9 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
         <nav>
             <div class="logo" onclick="navigateTo('view-home')" role="link" tabindex="0" aria-label="Schoolizy, retour à l'accueil">School<span>izy</span>.</div>
 
-            <div class="nav-offres-badge" onclick="navigateTo('view-offres')">
-                <span>⚡</span> Offres
+            <!-- Pendant la bêta, l'emplacement « Offres » sert au bouton d'avis -->
+            <div class="nav-offres-badge" onclick="openFeedback()" role="button" tabindex="0" title="Signaler un bug ou une erreur, proposer une idée">
+                <span>💬</span> Ton avis
             </div>
             
             <div class="pomodoro-wrapper" id="pomo-container">
@@ -3646,6 +3669,10 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
 
     <!-- MAIN CONTAINER -->
     <main id="app-container">
+        <div id="beta-banner" class="beta-banner" hidden>
+            <span>🚧 Schoolizy est en <strong>version bêta</strong> : un bug, une erreur dans un cours, une idée ? Dis-le-nous avec le bouton <button class="beta-link" onclick="openFeedback()">💬 Ton avis</button>.</span>
+            <button class="beta-x" onclick="closeBetaBanner()" aria-label="Fermer le bandeau">✕</button>
+        </div>
 
         <div id="view-auth" class="view container">
             <div class="btn-back" onclick="navigateTo('view-home')">← Retour</div>
@@ -3866,7 +3893,7 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
                     <p><a href="mailto:schoolizycontact@gmail.com">schoolizycontact@gmail.com</a></p>
                     <div class="about-cta" style="margin-top: 1.25rem;">
                         <button class="btn-nav" onclick="navigateTo('view-outils')">🧰 Découvrir les outils</button>
-                        <button class="btn-nav" onclick="navigateTo('view-offres')">⚡ Voir les offres</button>
+                        <button class="btn-nav" onclick="openFeedback('erreur')">💬 Signaler une erreur</button>
                     </div>
                 </section>
 
@@ -4011,11 +4038,7 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
                     <h3>NumWorks</h3>
                     <p>Calculatrice lycée</p>
                 </div>
-                <div class="card" onclick="initBiblio(); navigateTo('view-tool-biblio')">
-                    <span style="font-size:3rem;">📚</span>
-                    <h3>Annales</h3>
-                    <p>Sujets &amp; corrigés</p>
-                </div>
+                <!-- Annales : masquées tant que la bibliothèque est vide -->
             </div>
         </div>
 
@@ -5054,6 +5077,25 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
 </div>
 
 <!-- Compte d'un moins de 15 ans en attente de l'accord parental -->
+
+<div id="fb-modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeFeedback()">
+    <div class="modal-card fb-box" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+        <button class="fb-close" onclick="closeFeedback()" aria-label="Fermer">✕</button>
+        <h3 id="fb-title">💬 Ton avis compte</h3>
+        <div class="fb-kinds">
+            <button class="fb-kind" data-k="bug" onclick="fbKind('bug')">🐞 Un bug</button>
+            <button class="fb-kind" data-k="erreur" onclick="fbKind('erreur')">❌ Une erreur dans un cours</button>
+            <button class="fb-kind" data-k="idee" onclick="fbKind('idee')">💡 Une idée</button>
+            <button class="fb-kind" data-k="avis" onclick="fbKind('avis')">⭐ Mon avis</button>
+        </div>
+        <div id="fb-rating" class="fb-rating"><span>Ta note :</span><button class="fb-star" onclick="fbRate(1)" aria-label="1 étoile">★</button><button class="fb-star" onclick="fbRate(2)" aria-label="2 étoiles">★</button><button class="fb-star" onclick="fbRate(3)" aria-label="3 étoiles">★</button><button class="fb-star" onclick="fbRate(4)" aria-label="4 étoiles">★</button><button class="fb-star" onclick="fbRate(5)" aria-label="5 étoiles">★</button></div>
+        <textarea id="fb-msg" rows="5" maxlength="2000"></textarea>
+        <p class="fb-where">📍 Page concernée : <span id="fb-where"></span></p>
+        <p class="fb-note">On enregistre seulement ton message, la page concernée et ton type de navigateur. N'écris pas d'informations personnelles.</p>
+        <button id="fb-send" class="py-btn run" onclick="sendFeedback()">Envoyer</button>
+        <p id="fb-status" class="fb-status" role="status"></p>
+    </div>
+</div>
 <div id="consent-modal" class="modal-overlay" style="display:none;">
     <div class="modal-card">
         <div class="modal-icon">👨‍👩‍👧</div>
