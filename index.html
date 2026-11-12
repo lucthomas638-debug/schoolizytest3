@@ -34,6 +34,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
     <script src="script.js" defer></script>
+    <script src="outils.js" defer></script>
 
 <style>
         /* --- VARIABLES --- */
@@ -3018,6 +3019,186 @@ body.is-loading main { cursor: progress; }
 }
 .izy-toast.visible { opacity: 1; transform: translate(-50%, 0); }
 .izy-toast.success { border-color: var(--accent-green); color: #1e8449; }
+
+/* =====================================================================
+   OUTILS v2 : traceur, équations, convertisseur, masse molaire, repère,
+   tableau périodique (règles placées en dernier : elles priment)
+   ===================================================================== */
+
+/* ---------- Traceur ---------- */
+.tracer-layout { display: grid; grid-template-columns: minmax(0, 540px) minmax(300px, 1fr); gap: 1.5rem; align-items: start; max-width: 1100px; margin: 0 auto; }
+.tracer-canvas { position: relative; flex-direction: column; padding: 12px; }
+#graphCanvas { border-radius: 10px; cursor: grab; touch-action: none; }
+#graphCanvas:active { cursor: grabbing; }
+.tracer-zoom { position: absolute; top: 22px; right: 22px; display: flex; flex-direction: column; gap: 6px; }
+.tracer-zoom button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #e3dcf5; background: #fff; color: var(--brand-school); font-size: 1.15rem; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+.tracer-zoom button:hover { background: #f6f2fd; }
+.tracer-help { font-size: 0.8rem; color: #999; margin: 8px 0 0; text-align: center; }
+.tracer-input { display: flex; align-items: center; gap: 8px; border: 2px solid #e3dcf5; border-radius: 14px; padding: 4px 6px 4px 12px; background: #fff; transition: border-color .2s; }
+.tracer-input:focus-within { border-color: var(--brand-school); }
+.tracer-fx { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 1.35rem; color: var(--brand-school); white-space: nowrap; }
+math-field#func-field { flex: 1; min-width: 0; font-size: 1.7rem !important; border: none; box-shadow: none !important; padding: 6px 4px; min-height: 52px; background: transparent; }
+math-field#func-field:focus-within { border: none; box-shadow: none !important; }
+math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::part(menu-toggle) { display: none; }
+.tracer-msg { min-height: 1.3em; font-size: 0.88rem; margin: 6px 4px 2px; color: #2b8a3e; }
+.tracer-msg.warn { color: #c05621; }
+.tracer-keypad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; user-select: none; -webkit-user-select: none; }
+.tk { height: 46px; border-radius: 10px; border: 1px solid #e6e1f2; background: #fff; font-size: 1.1rem; font-weight: 600; color: #2d2d3a; cursor: pointer; box-shadow: 0 2px 0 #e2dcf0; font-family: 'Cambria Math', 'STIX Two Math', Georgia, serif; touch-action: manipulation; padding: 0; }
+.tk:hover { background: #faf8ff; }
+.tk:active { transform: translateY(2px); box-shadow: none; }
+.tk sup, .tk sub { font-size: 0.65em; }
+.tk-num { background: #f6f6fa; font-family: var(--font-main); }
+.tk-var { color: var(--brand-school); font-style: italic; font-size: 1.3rem; }
+.tk-fn { color: #6b4bb0; font-size: 1rem; font-family: var(--font-main); }
+.tk-nav { background: #f1eefb; color: var(--brand-school); font-family: var(--font-main); }
+.tk-clear { grid-column: span 3; background: #fdeeee; color: #c0392b; border-color: #f6cfcf; box-shadow: 0 2px 0 #f0c4c4; font-family: var(--font-main); font-size: 0.95rem; }
+.tracer-examples-title { font-weight: 700; font-size: 0.78rem; color: #999; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .05em; }
+.tracer-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.tracer-chip { border: 1px solid #e3dcf5; background: #faf8ff; color: #5b3fa0; border-radius: 999px; padding: 5px 12px; font-size: 0.92rem; cursor: pointer; }
+.tracer-chip:hover { background: var(--brand-school); color: #fff; border-color: var(--brand-school); }
+.tracer-chip sub { font-size: .7em; }
+@media (max-width: 860px) {
+    .tracer-layout { grid-template-columns: minmax(0, 1fr); }
+    .tracer-canvas { padding: 8px; }
+}
+
+/* ---------- Équations ---------- */
+.eq-progress-badge { background: var(--brand-school); font-size: 1rem; white-space: nowrap; }
+.eq-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 1.5rem; }
+.eq-level { border: 2px solid #e6e1f2; background: #fff; border-radius: 12px; padding: 8px 12px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; font-family: var(--font-main); }
+.eq-level b { color: #2d2d3a; font-size: .95rem; }
+.eq-level span { font-size: .82rem; color: #888; }
+.eq-level:hover { border-color: #cbb9ee; }
+.eq-level.active { border-color: var(--brand-school); background: #f6f2fd; }
+.eq-level.active b { color: var(--brand-school); }
+.eq-history-step { padding: 1rem 0; }
+.eq-start .eq-step-math { font-size: 1.35rem; }
+.eq-step-math { font-size: 1.2rem; margin-bottom: 0; }
+.eq-step-result { font-size: 1.2rem; color: #2d2d3a; }
+.eq-step-result::before { content: '⇔'; display: block; color: #b9a5e6; font-size: 1rem; margin-bottom: -6px; }
+.eq-current-math { margin-bottom: 1.5rem; }
+.eq-op-btn { border-color: var(--brand-school); background: #fff; color: var(--brand-school); width: 72px; }
+.eq-op-btn:hover { background: #f6f2fd; color: var(--brand-school); }
+.eq-op-btn.active { background: var(--brand-school); color: #fff; box-shadow: 0 4px 10px rgba(132, 89, 207, .3); }
+.eq-op-display { color: var(--brand-school); background: #f6f2fd; }
+.eq-input-wrapper:focus-within { border-color: var(--brand-school); }
+.eq-input-wrapper input { font-size: 1.1rem; }
+.btn-effectuer { background: var(--brand-school); box-shadow: 0 4px 10px rgba(132, 89, 207, .25); padding: 12px 22px; }
+.btn-effectuer:hover { background: #6f45bd; box-shadow: 0 6px 14px rgba(132, 89, 207, .35); }
+.eq-secondary { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.eq-secondary .btn-passer { padding: 8px 14px; font-size: .9rem; }
+.btn-passer:disabled { opacity: .4; cursor: default; }
+.eq-error { color: #c0392b; }
+.eq-hint { margin-top: 6px; color: #6b4bb0; font-size: .98rem; min-height: 1em; }
+.eq-success-box { border-color: #2b8a3e; }
+.eq-success-box h3, #eq-solution-text { color: #1e7b46; margin-bottom: 1.2rem; }
+.eq-success-box .btn-effectuer { padding: 14px 28px; }
+@media (max-width: 640px) {
+    .eq-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .eq-op-btn { width: 60px; }
+    .eq-input-group { flex-wrap: wrap; }
+    .eq-input-wrapper { flex: 1 1 100%; }
+    .btn-effectuer { flex: 1; }
+    .eq-header-flex { flex-wrap: wrap; gap: 10px; }
+}
+
+/* ---------- Convertisseur ---------- */
+.converter-wrapper { max-width: 780px; margin: 0 auto; }
+.converter-tabs { flex-wrap: wrap; overflow: visible; justify-content: center; gap: 6px; }
+.converter-tabs .conv-tab { flex: 0 0 auto; padding: 8px 12px; font-size: .88rem; }
+.conv-formula { text-align: center; margin-top: 1rem; }
+.conv-result { font-size: 1.25rem; color: #2d2d3a; }
+.conv-result b { color: var(--brand-school); }
+.conv-rule { color: #555; margin-top: 6px; font-size: .95rem; }
+.conv-table-wrap { overflow-x: auto; margin-top: 1.2rem; padding-bottom: 4px; }
+.conv-table { border-collapse: collapse; margin: 0 auto; font-variant-numeric: tabular-nums; }
+.conv-table th { background: #f3eefc; color: #5b3fa0; font-size: .85rem; padding: 6px 8px; border: 1px solid #e3dcf5; }
+.conv-table .conv-sub th { background: #faf8ff; font-weight: 600; font-size: .72rem; color: #9b89c4; padding: 3px 4px; }
+.conv-table td { border: 1px solid #e3dcf5; min-width: 36px; height: 44px; text-align: center; font-size: 1.3rem; font-weight: 700; position: relative; background: #fff; color: #2d2d3a; }
+.conv-table td.src { background: #fff3e0; }
+.conv-table td.dst { background: #efe7fc; box-shadow: inset 0 -3px 0 var(--brand-school); }
+.conv-table td.added { color: #b9a5e6; }
+.conv-comma { color: #d9480f; font-size: 1.5rem; margin-left: 1px; }
+.conv-table-legend { text-align: center; font-size: .82rem; color: #777; margin-top: 8px; }
+.conv-table-legend .lg { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 3px; }
+.conv-table-legend .lg.src { background: #fff3e0; border: 1px solid #f5c98b; }
+.conv-table-legend .lg.dst { background: #efe7fc; border: 1px solid var(--brand-school); }
+.lg-added { color: #b9a5e6; font-weight: 700; }
+
+/* ---------- Masse molaire ---------- */
+.mol-wrap { max-width: 980px; margin: 0 auto; }
+.mol-input-card { background: #fff; border-radius: 16px; padding: 14px 16px 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); margin-bottom: 18px; }
+.mol-input-card .mol-screen { min-height: 64px; height: auto; border: none; box-shadow: none; padding: 0 4px 6px; font-size: 2.2rem; justify-content: center; background: transparent; }
+.mol-placeholder-txt { color: #bbb; font-size: 1.15rem; }
+.mol-input { width: 100%; box-sizing: border-box; border: 2px solid #e6e1f2; border-radius: 10px; padding: 10px 12px; font-size: 1.1rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; outline: none; }
+.mol-input:focus { border-color: var(--brand-school); }
+.mol-examples { margin-top: 10px; justify-content: center; }
+.mol-wrap .mol-main-layout { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 18px; align-items: start; max-width: none; }
+.mol-wrap .mol-keyboard { padding: 14px; gap: 0; user-select: none; -webkit-user-select: none; }
+.mol-key-row { display: grid; gap: 6px; margin-bottom: 8px; }
+.mol-key-row:last-child { margin-bottom: 0; }
+.mol-digits { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.mol-atoms { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mol-actions { grid-template-columns: 1fr 1fr 1fr 1fr 2fr; }
+.mol-wrap .btn-calc { height: 44px; font-size: 1rem; box-shadow: 0 2px 0 #b9b9c6; touch-action: manipulation; }
+.mol-wrap .btn-calc.action { background: #fff; color: #555; font-size: .9rem; }
+.mol-wrap .btn-calc.action.red { background: #fdeeee; color: #c0392b; border-color: #f0c4c4; font-size: 1.1rem; }
+.mol-wrap .result-box { height: auto; min-height: 220px; min-width: 0; }
+.mol-total { font-size: 1.5rem; margin-bottom: 12px; color: #2d2d3a; }
+.mol-total b { color: var(--brand-school); font-size: 1.9rem; }
+.mol-dev { background: #faf8ff; border-left: 4px solid var(--brand-school); padding: 10px 14px; border-radius: 8px; line-height: 1.9; margin-bottom: 14px; font-size: 1rem; }
+.mol-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.mol-table th { text-align: left; color: #888; font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; padding: 6px; border-bottom: 2px solid #eee; }
+.mol-table td { padding: 7px 6px; border-bottom: 1px solid #f0f0f0; white-space: nowrap; }
+.mol-table td small { color: #999; }
+.mol-bar { display: inline-block; width: 54px; height: 8px; background: #eee; border-radius: 4px; margin-right: 6px; vertical-align: middle; overflow: hidden; }
+.mol-bar span { display: block; height: 100%; background: var(--brand-school); }
+.mol-error { color: #c0392b; font-weight: 600; }
+.mol-note { color: #666; font-size: .88rem; margin-top: 10px; }
+.mol-empty { color: #888; line-height: 1.6; }
+@media (max-width: 850px) {
+    .mol-wrap .mol-main-layout { grid-template-columns: minmax(0, 1fr); }
+    .mol-wrap .mol-keyboard, .mol-wrap .result-box { max-width: none; width: auto; }
+    .mol-table { font-size: .82rem; }
+    .mol-table td small { display: none; }
+}
+
+/* ---------- Repère ---------- */
+.rep-canvas-wrap { flex-direction: column; flex: 1 1 360px; max-width: 520px; padding: 12px; align-self: flex-start; }
+#repereCanvas { touch-action: none; border-radius: 10px; }
+.rep-tooltip { position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.92); padding: 3px 8px; border-radius: 6px; font-size: .8rem; pointer-events: none; border: 1px solid #eee; color: #555; }
+.rep-instruction { background: #f9f9fb; padding: 10px; border-radius: 8px; font-size: .9rem; color: #555; }
+.rep-options { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 4px; font-size: .9rem; }
+.rep-options select { padding: 4px 6px; border-radius: 6px; border: 1px solid #ddd; }
+.rep-list h4 { margin: 14px 0 6px; font-size: .78rem; text-transform: uppercase; color: #999; letter-spacing: .05em; }
+.rep-points { display: flex; flex-wrap: wrap; gap: 6px; }
+.rep-pt { background: #f3eefc; border-radius: 8px; padding: 3px 8px; }
+.rep-vec { border-left: 4px solid; padding: 2px 10px 8px; margin: 8px 0; background: #fafafa; border-radius: 6px; overflow-x: auto; }
+.rep-vec mjx-container[display="true"] { margin: .4em 0 !important; }
+.rep-norm { font-size: .95rem; color: #444; }
+.rep-empty { color: #999; font-size: .9rem; }
+#view-tool-repere .toolbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+#view-tool-repere .mode-btn { padding: 9px 4px; font-size: .88rem; }
+@media (max-width: 520px) { #view-tool-repere .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Tableau périodique ---------- */
+.periodic-grid { grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 3px; max-width: 1100px; margin: 0 auto; padding: 12px 8px 1rem; overflow-x: auto; overflow-y: visible; }
+.element-card { min-width: 0; }
+.element-card:hover { transform: scale(1.35); }
+.periodic-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; max-width: 1100px; margin: 0 auto 1rem; font-size: .82rem; color: #555; }
+.periodic-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.periodic-legend i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.12); }
+@media (max-width: 700px) {
+    .periodic-grid { grid-template-columns: repeat(18, 36px); width: auto; justify-content: start; overflow-x: auto; }
+    .element-card { width: auto; height: 42px; }
+}
+
+.mol-table-wrap { overflow-x: auto; }
+.rep-vec .rep-norm { margin-top: 2px; }
+@media (max-width: 520px) {
+    #view-tool-converter .conv-row select { width: 100%; }
+    .tracer-help { display: none; }
+}
 </style>
 
 <script defer src="https://unpkg.com/mathlive@0.111.4"></script>
@@ -3346,7 +3527,7 @@ body.is-loading main { cursor: progress; }
                     <p>Sujets Bac & Corrigés</p>
                 </div>
 
-                <div class="card" onclick="navigateTo('view-tool-mol')">
+                <div class="card" onclick="initMol(); navigateTo('view-tool-mol')">
                     <span style="font-size:3.2rem;">⚗️</span>
                     <h3>Masse Molaire</h3>
                     <p>Calculateur Chimie</p>
@@ -3512,32 +3693,36 @@ body.is-loading main { cursor: progress; }
         <div id="view-tool-repere" class="view container">
                 <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
                 <h2 class="view-title">Repère Interactif</h2>
-            
+
                 <div class="tool-layout">
-                    <div class="canvas-container" style="position:relative;">
+                    <div class="canvas-container rep-canvas-wrap" style="position:relative;">
                         <canvas id="repereCanvas" width="400" height="400"></canvas>
-                        <div id="mouse-tooltip" style="position:absolute; top:10px; right:10px; background:rgba(255,255,255,0.8); padding:5px; border-radius:4px; font-size:0.8rem; pointer-events:none;">x:0, y:0</div>
+                        <div id="mouse-tooltip" class="rep-tooltip">(0 ; 0)</div>
                     </div>
                     <div class="tool-controls">
                         <h3>Boîte à outils</h3>
-                        <div class="toolbar" style="display:flex; gap:10px; margin-bottom:1rem; flex-wrap:wrap;">
-                            <button id="btn-mode-point" class="mode-btn active" onclick="setRepereMode('point')" style="flex:1;">📍 Point</button>
-                            <button id="btn-mode-vector" class="mode-btn" onclick="setRepereMode('vector')" style="flex:1;">➡️ Vecteur</button>
-                            <button id="btn-mode-move" class="mode-btn" onclick="setRepereMode('move')" style="flex:1;">✋ Déplacer</button>
-                            <button id="btn-mode-delete" class="mode-btn" onclick="setRepereMode('delete')" style="background:#fee; color:#c0392b; flex:1;">🗑️ Gomme</button>
+                        <div class="toolbar">
+                            <button id="btn-mode-point" class="mode-btn active" onclick="setRepereMode('point')">📍 Point</button>
+                            <button id="btn-mode-vector" class="mode-btn" onclick="setRepereMode('vector')">➡️ Vecteur</button>
+                            <button id="btn-mode-move" class="mode-btn" onclick="setRepereMode('move')">✋ Déplacer</button>
+                            <button id="btn-mode-delete" class="mode-btn" onclick="setRepereMode('delete')">🧽 Gomme</button>
                         </div>
-    
-                        <div class="instruction-box" style="background:#f9f9f9; padding:10px; border-radius:8px; font-size:0.9rem; color:#555;">
-                            <p id="repere-instruction"><strong>Mode Point :</strong> Cliquez sur la grille pour ajouter un point (précision 0,25).</p>
+                        <div class="instruction-box rep-instruction">
+                            <p id="repere-instruction"></p>
                         </div>
-                        
-                        <div style="margin-top:15px; font-size:0.9rem;">
-                            <strong>Coordonnées souris :</strong> <span id="mouse-coords">x: 0, y: 0</span>
+                        <div class="rep-options">
+                            <span><strong>Souris :</strong> <span id="mouse-coords">x = 0 ; y = 0</span></span>
+                            <label>Aimant :
+                                <select onchange="setRepereSnap(this.value); updateInstructions();">
+                                    <option value="1">1 unité</option>
+                                    <option value="0.5">0,5 unité</option>
+                                </select>
+                            </label>
                         </div>
-    
+                        <div id="repere-list" class="rep-list"></div>
                         <button onclick="clearRepere()" class="btn-danger-full">🗑️ Tout effacer</button>
                     </div>
-                </div> 
+                </div>
             </div>
 
         <!-- Tableau Periodique -->
@@ -3550,6 +3735,7 @@ body.is-loading main { cursor: progress; }
             </div>
             <div id="periodic-grid" class="periodic-grid">
                 </div>
+            <div id="periodic-legend" class="periodic-legend"></div>
         </div>
 
         <!-- Convertisseur -->
@@ -3557,83 +3743,72 @@ body.is-loading main { cursor: progress; }
         <div id="view-tool-converter" class="view container">
             <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
             <h2 class="view-title">Convertisseur Universel</h2>
-            
-            <div class="converter-wrapper" style="max-width: 600px; margin: 0 auto;">
-                
-                <div class="converter-tabs">
-                    <button class="conv-tab active" data-cat="length" onclick="setConvCategory('length')">📏 Longueur</button>
-                    <button class="conv-tab" data-cat="mass" onclick="setConvCategory('mass')">⚖️ Masse</button>
-                    <button class="conv-tab" data-cat="time" onclick="setConvCategory('time')">⏱️ Temps</button>
-                    <button class="conv-tab" data-cat="speed" onclick="setConvCategory('speed')">🚀 Vitesse</button>
-                    <button class="conv-tab" data-cat="volume" onclick="setConvCategory('volume')">💧 Volume</button>
-                    <button class="conv-tab" data-cat="data" onclick="setConvCategory('data')">💾 Données</button>
-                </div>
+
+            <div class="converter-wrapper">
+                <div id="conv-tabs" class="converter-tabs"></div>
 
                 <div class="converter-card">
-                    
                     <div class="conv-row">
-                        <input type="number" id="conv-input-1" value="1" oninput="calculateConv(1)">
-                        <select id="conv-unit-1" onchange="calculateConv(1)"></select>
+                        <input type="text" id="conv-input-1" value="1" inputmode="decimal" autocomplete="off" oninput="calculateConv(1)" aria-label="Valeur à convertir">
+                        <select id="conv-unit-1" onchange="calculateConv(1)" aria-label="Unité de départ"></select>
                     </div>
-
                     <div class="conv-equal">=</div>
-
                     <div class="conv-row">
-                        <input type="number" id="conv-input-2" oninput="calculateConv(2)">
-                        <select id="conv-unit-2" onchange="calculateConv(1)"></select>
+                        <input type="text" id="conv-input-2" inputmode="decimal" autocomplete="off" oninput="calculateConv(2)" aria-label="Résultat">
+                        <select id="conv-unit-2" onchange="calculateConv(1)" aria-label="Unité d'arrivée"></select>
                     </div>
-
                 </div>
 
-                <div id="conv-formula" style="text-align:center; color:#666; margin-top:1rem; font-style:italic;"></div>
+                <div id="conv-formula" class="conv-formula"></div>
+                <div id="conv-table"></div>
             </div>
         </div>
 
         <!-- Outil : Résolution d'Équations -->
         <div id="view-tool-equation" class="view container">
             <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
-            
+
             <div class="eq-header-flex">
                 <h2 class="view-title" style="margin-bottom: 0;">Équations pas à pas</h2>
-                <div id="eq-progress" class="eq-progress-badge">1 / 5</div>
+                <div id="eq-progress" class="eq-progress-badge">Niveau 1</div>
             </div>
-        
-            <!-- Historique des étapes validées -->
+
+            <div id="eq-levels" class="eq-levels"></div>
+
             <div id="eq-history-container" class="eq-history"></div>
-        
-            <!-- Zone d'action courante -->
+
             <div id="eq-action-container" class="eq-action-box">
-                <p class="eq-instruction">Choisir l'opération à appliquer sur chaque membre de l'équation pour isoler x.</p>
-                
+                <p class="eq-instruction">Choisis l'opération à appliquer aux <strong>deux membres</strong> pour isoler x.</p>
                 <div id="eq-current-display" class="eq-current-math"></div>
-        
+
                 <div class="eq-controls">
-                    <!-- 1. Les boutons d'opération au-dessus -->
                     <div class="eq-ops">
-                        <button class="eq-op-btn" onclick="setEqOp('+')">+</button>
-                        <button class="eq-op-btn" onclick="setEqOp('-')">−</button>
-                        <button class="eq-op-btn" onclick="setEqOp('*')">×</button>
-                        <button class="eq-op-btn" onclick="setEqOp('/')">÷</button>
+                        <button class="eq-op-btn" data-op="+" onclick="setEqOp('+')" aria-label="Ajouter">+</button>
+                        <button class="eq-op-btn" data-op="-" onclick="setEqOp('-')" aria-label="Soustraire">−</button>
+                        <button class="eq-op-btn" data-op="*" onclick="setEqOp('*')" aria-label="Multiplier">×</button>
+                        <button class="eq-op-btn" data-op="/" onclick="setEqOp('/')" aria-label="Diviser">÷</button>
                     </div>
-                    
-                    <!-- 2. La case de saisie unifiée -->
                     <div class="eq-input-group">
                         <div class="eq-input-wrapper">
-                            <div id="eq-selected-op-display" class="eq-op-display">...</div>
-                            <input type="text" id="eq-input-val" placeholder="ex: 7 ou 2x">
+                            <div id="eq-selected-op-display" class="eq-op-display">…</div>
+                            <input type="text" id="eq-input-val" placeholder="ex : 7, 2x, 1/2" autocomplete="off" onkeydown="if(event.key==='Enter') applyEqOp()">
                         </div>
-                        <button class="btn-effectuer" onclick="applyEqOp()">EFFECTUER</button>
-                        <button class="btn-passer" onclick="nextEquation()">PASSER ➔</button>
+                        <button class="btn-effectuer" onclick="applyEqOp()">Effectuer</button>
+                    </div>
+                    <div class="eq-secondary">
+                        <button id="eq-undo" class="btn-passer" onclick="undoEq()">↶ Annuler</button>
+                        <button class="btn-passer" onclick="eqHint()">💡 Indice</button>
+                        <button class="btn-passer" onclick="nextEquation()">Autre équation ➔</button>
                     </div>
                 </div>
                 <div class="eq-error" id="eq-error-msg"></div>
+                <div class="eq-hint" id="eq-hint"></div>
             </div>
 
-            <!-- Message de réussite final -->
             <div id="eq-success-container" class="eq-success-box" style="display:none;">
-                <div id="eq-success-math-display" class="eq-current-math" style="font-size: 2.5rem; margin-bottom: 1rem;"></div>
+                <div id="eq-success-math-display" class="eq-current-math"></div>
                 <h3 id="eq-solution-text"></h3>
-                <button class="btn-effectuer" style="width:auto; padding: 15px 30px;" onclick="nextEquation()">ÉQUATION SUIVANTE ➔</button>
+                <button class="btn-effectuer" onclick="nextEquation()">Équation suivante ➔</button>
             </div>
         </div>
 
@@ -3641,26 +3816,27 @@ body.is-loading main { cursor: progress; }
 
         <div id="view-tool-graph" class="view container">
             <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
-            <h2 class="view-title">Calculatrice Graphique</h2>
-    
-            <div class="tool-layout">
-                <div class="canvas-container">
+            <h2 class="view-title">Traceur de courbes</h2>
+
+            <div class="tracer-layout">
+                <div class="canvas-container tracer-canvas">
                     <canvas id="graphCanvas" width="400" height="400"></canvas>
+                    <div class="tracer-zoom">
+                        <button type="button" onclick="zoomGraph(1.25)" aria-label="Zoomer">+</button>
+                        <button type="button" onclick="zoomGraph(0.8)" aria-label="Dézoomer">−</button>
+                        <button type="button" onclick="resetGraph()" aria-label="Recentrer" title="Recentrer">⟲</button>
+                    </div>
+                    <p class="tracer-help">Glisse pour déplacer le repère · molette ou +/− pour zoomer</p>
                 </div>
-                <div class="tool-controls">
-                    <h3>Paramètres</h3>
-                    <div class="input-group">
-                        <label style="display:block; margin-bottom:5px; font-weight:bold;">Fonction f(x) =</label>
-                        <input type="text" id="func-input" value="x^2" placeholder="ex: x^2 ou sin(x)..." style="width:100%; padding:10px; font-size:1.1rem;">
-                        <p style="font-size:0.8rem; color:#666; margin-top:5px;">Utilisez x pour la variable. Ex: <code>x+2</code>, <code>cos(x)</code>, <code>x^3</code></p>
+                <div class="tool-controls tracer-panel">
+                    <div class="tracer-input">
+                        <span class="tracer-fx">f(x) =</span>
+                        <math-field id="func-field" math-virtual-keyboard-policy="manual" aria-label="Expression de f(x)">x^2</math-field>
                     </div>
-                    
-                    <button onclick="drawGraph()" style="width:100%; padding:10px; background:var(--brand-school); color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">Tracer la courbe</button>
-                    
-                    <div style="margin-top:20px; border-top:1px solid #eee; padding-top:10px;">
-                        <label>Zoom : <span id="zoom-val">40</span>px/unité</label>
-                        <input type="range" id="zoom-slider" min="10" max="100" value="40" oninput="updateZoom(this.value)" style="width:100%;">
-                    </div>
+                    <div id="func-error" class="tracer-msg"></div>
+                    <div id="tracer-keypad" class="tracer-keypad"></div>
+                    <div class="tracer-examples-title">Exemples</div>
+                    <div id="tracer-examples" class="tracer-examples"></div>
                 </div>
             </div>
         </div>
@@ -3694,58 +3870,18 @@ body.is-loading main { cursor: progress; }
         <div id="view-tool-mol" class="view container">
             <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
             <h2 class="view-title">Calculateur Masse Molaire</h2>
-        
-            <div class="tool-content" style="max-width: 950px; margin: 0 auto;">
-                
-                <div class="mol-screen-container">
-                    <div id="mol-display" class="mol-screen"></div>
-                    <div id="mol-placeholder" class="mol-placeholder">Tape ta molécule...</div>
+
+            <div class="mol-wrap">
+                <div class="mol-input-card">
+                    <div id="mol-display" class="mol-screen" aria-hidden="true"></div>
+                    <input id="mol-input" class="mol-input" type="text" placeholder="Tape ta formule : C6H12O6, Ca(OH)2…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Formule chimique">
+                    <div id="mol-examples" class="tracer-examples mol-examples"></div>
                 </div>
-        
-                <div class="mol-main-layout"> 
-                    
-                    <div class="mol-keyboard">
-                        <div class="key-row">
-                            <button class="btn-calc num" onclick="addMolChar('2')">2</button>
-                            <button class="btn-calc num" onclick="addMolChar('3')">3</button>
-                            <button class="btn-calc num" onclick="addMolChar('4')">4</button>
-                            <button class="btn-calc num" onclick="addMolChar('6')">6</button>
-                            <button class="btn-calc action red" onclick="deleteMolChar()">⌫</button>
-                        </div>
-        
-                        <div class="key-row">
-                            <button class="btn-calc num" onclick="addMolChar('(')">(</button>
-                            <button class="btn-calc num" onclick="addMolChar(')')">)</button>
-                            <button class="btn-calc atom main" onclick="addMolChar('C')">C</button>
-                            <button class="btn-calc atom main" onclick="addMolChar('H')">H</button>
-                            <button class="btn-calc atom main" onclick="addMolChar('O')">O</button>
-                        </div>
-        
-                        <div class="key-row">
-                            <button class="btn-calc atom" onclick="addMolChar('N')">N</button>
-                            <button class="btn-calc atom" onclick="addMolChar('S')">S</button>
-                            <button class="btn-calc atom" onclick="addMolChar('P')">P</button>
-                            <button class="btn-calc atom" onclick="addMolChar('Cl')">Cl</button>
-                            <button class="btn-calc atom" onclick="addMolChar('Na')">Na</button>
-                        </div>
-        
-                        <div class="key-row">
-                            <button class="btn-calc atom" onclick="addMolChar('Ca')">Ca</button>
-                            <button class="btn-calc atom" onclick="addMolChar('Cu')">Cu</button>
-                            <button class="btn-calc atom" onclick="addMolChar('Fe')">Fe</button>
-                            <button class="btn-calc atom" onclick="addMolChar('Mg')">Mg</button>
-                            <button class="btn-calc atom" onclick="addMolChar('Al')">Al</button>
-                        </div>
-        
-                        <div class="key-row">
-                            <button class="btn-calc action green" style="width: 100%;" onclick="calculateComplexMass()">CALCULER</button>
-                        </div>
-                    </div>
-        
-                    <div id="mol-result-box" class="result-box" style="display:none;">
-                        </div>
-        
-                </div> </div>
+                <div class="mol-main-layout">
+                    <div id="mol-keys" class="mol-keyboard"></div>
+                    <div id="mol-result-box" class="result-box"></div>
+                </div>
+            </div>
         </div>
         <!-- Sujet bac -->
 
