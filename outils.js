@@ -816,7 +816,7 @@ function convTable(c, u1, u2, v1, v2) {
    4. MASSE MOLAIRE
    Formule tapée au clavier ou avec les touches : C6H12O6, Ca(OH)2, CuSO4·5H2O
    ============================================================================= */
-const MOL_EXAMPLES = ['H2O', 'CO2', 'NaCl', 'C6H12O6', 'C2H6O', 'Ca(OH)2', 'CuSO4·5H2O', 'H2SO4'];
+const MOL_EXAMPLES = ['H2O', 'CO2', '3CO2', 'NaCl', 'C6H12O6', 'Ca(OH)2', 'CuSO4·5H2O', '2H2+O2'];
 const MOL_KEYS = ['H', 'C', 'N', 'O', 'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'K', 'Ca', 'Fe', 'Cu', 'Zn', 'Br', 'Ag', 'I', 'Mn'];
 
 function molMasses() {
@@ -835,6 +835,7 @@ function initMol() {
                <button type="button" class="btn-calc num" data-ins="(">(</button>
                <button type="button" class="btn-calc num" data-ins=")">)</button>
                <button type="button" class="btn-calc num" data-ins="·" title="Hydrate (ex : CuSO₄·5H₂O)">·</button>
+               <button type="button" class="btn-calc num" data-ins="+" title="Additionner plusieurs espèces">+</button>
                <button type="button" class="btn-calc action red" data-act="del" title="Effacer le dernier caractère">⌫</button>
                <button type="button" class="btn-calc action" data-act="clear">Tout effacer</button>
              </div>`;
@@ -865,8 +866,8 @@ function initMol() {
 
 // H2O -> H<sub>2</sub>O ; le nombre devant (coefficient, hydrate) reste en grand
 function molPretty(f) {
-    return escapeHTML(f).replace(/[.*]/g, '·').split('·').map(part =>
-        part.replace(/^(\d+)/, '$1 ').replace(/([A-Za-z)\]])(\d+)/g, '$1<sub>$2</sub>')).join('·');
+    return escapeHTML(f).split('+').map(term => term.replace(/[.*]/g, '·').split('·').map(part =>
+        part.replace(/^(\d+)/, '$1\u2009').replace(/([A-Za-z)\]])(\d+)/g, '$1<sub>$2</sub>')).join('·')).join(' + ');
 }
 
 function molParse(part, masses) {
@@ -902,36 +903,63 @@ function calculateComplexMass() {
     const inp = $('mol-input'), out = $('mol-result-box'), pretty = $('mol-display');
     const raw = inp.value.replace(/\s+/g, '');
     pretty.innerHTML = raw ? molPretty(raw) : '<span class="mol-placeholder-txt">Tape ta molécule…</span>';
-    if (!raw) { out.innerHTML = `<p class="mol-empty">Écris une formule avec le clavier ou les touches, par exemple <b>C6H12O6</b>, <b>Ca(OH)2</b> ou <b>CuSO4·5H2O</b>.</p>`; return; }
+    if (!raw) { out.innerHTML = `<p class="mol-empty">Écris une formule avec le clavier ou les touches, par exemple <b>C6H12O6</b>, <b>3CO2</b>, <b>Ca(OH)2</b> ou <b>CuSO4·5H2O</b>. Tu peux aussi additionner : <b>2H2+O2</b>.</p>`; return; }
     const masses = molMasses();
-    let counts = {}, note = '';
+    // Chaque terme : coefficient devant (3CO2 -> 3 × M(CO2)), formule, hydrate éventuel (·5H2O)
+    const terms = [];
     try {
-        const parts = raw.replace(/[.*]/g, '·').split('·');
-        parts.forEach((p, k) => {
-            const cm = p.match(/^(\d+)(.*)$/);
-            let mult = 1, body = p;
-            if (cm) {
-                mult = parseInt(cm[1], 10); body = cm[2];
-                if (k === 0) { note = `Le nombre ${mult} écrit devant est un coefficient d'équation : il ne change pas la masse molaire, on l'ignore.`; mult = 1; }
-            }
-            if (!body) throw 'Formule incomplète.';
-            const c = molParse(body, masses);
-            for (const a in c) counts[a] = (counts[a] || 0) + c[a] * mult;
+        raw.split('+').forEach(t => {
+            if (!t) throw 'Il manque une formule autour du signe +.';
+            const m = t.match(/^(\d+)(.*)$/);
+            const coef = m ? parseInt(m[1], 10) : 1, formula = m ? m[2] : t;
+            if (!formula) throw 'Formule incomplète.';
+            if (coef === 0) throw 'Un coefficient ne peut pas valoir 0.';
+            const counts = {};
+            formula.replace(/[.*]/g, '·').split('·').forEach(p => {
+                const cm = p.match(/^(\d+)(.*)$/);                       // ·5H2O : 5 molécules d'eau
+                const mult = cm ? parseInt(cm[1], 10) : 1, body = cm ? cm[2] : p;
+                if (!body) throw 'Formule incomplète.';
+                const c = molParse(body, masses);
+                for (const a in c) counts[a] = (counts[a] || 0) + c[a] * mult;
+            });
+            const M = Object.keys(counts).reduce((s2, a) => s2 + counts[a] * masses[a].a, 0);
+            terms.push({ coef, formula, counts, M });
         });
     } catch (err) {
         out.innerHTML = `<p class="mol-error">${typeof err === 'string' ? escapeHTML(err) : 'Formule non reconnue.'}</p>`;
         return;
     }
+    const fm = v => frNum(v, 3).replace(/(,\d)$/, '$10');            // 1,5 -> 1,50
+    const P = f => molPretty(f);
+    // Atomes au total (coefficients compris) pour le tableau
+    const counts = {};
+    terms.forEach(t => { for (const a in t.counts) counts[a] = (counts[a] || 0) + t.counts[a] * t.coef; });
     const atoms = Object.keys(counts);
-    if (!atoms.length) { out.innerHTML = '<p class="mol-error">Formule incomplète.</p>'; return; }
-    const total = atoms.reduce((s, a) => s + counts[a] * masses[a].a, 0);
-    const name = raw.replace(/^\d+/, '');
-    const fm = v => frNum(v, 3).replace(/(,\d)$/, '$10');            // 16 -> 16 ; 1,5 -> 1,50
-    const dev1 = atoms.map(a => `${counts[a] > 1 ? counts[a] + ' × ' : ''}M(${a})`).join(' + ');
-    const dev2 = atoms.map(a => `${counts[a] > 1 ? counts[a] + ' × ' : ''}${fm(masses[a].a)}`).join(' + ');
+    const total = terms.reduce((s2, t) => s2 + t.coef * t.M, 0);
+    const devOf = t => {
+        const at = Object.keys(t.counts);
+        return { sym: at.map(a => `${t.counts[a] > 1 ? t.counts[a] + ' × ' : ''}M(${a})`).join(' + '),
+                 num: at.map(a => `${t.counts[a] > 1 ? t.counts[a] + ' × ' : ''}${fm(masses[a].a)}`).join(' + ') };
+    };
+    let head, dev;
+    if (terms.length === 1 && terms[0].coef === 1) {
+        const t = terms[0], d = devOf(t);
+        head = `M(${P(t.formula)}) = <b>${frNum(t.M, 2)}</b> g·mol<sup>−1</sup>`;
+        dev = `M(${P(t.formula)}) = ${d.sym}<br>= ${d.num}<br>≈ <b>${frNum(t.M, 2)} g/mol</b>`;
+    } else if (terms.length === 1) {
+        const t = terms[0], d = devOf(t);
+        head = `${t.coef} × M(${P(t.formula)}) = <b>${frNum(t.coef * t.M, 2)}</b> g·mol<sup>−1</sup>`;
+        dev = `M(${P(t.formula)}) = ${d.sym}<br>= ${d.num} ≈ ${frNum(t.M, 2)} g/mol<br>
+               ${t.coef} × M(${P(t.formula)}) = ${t.coef} × ${frNum(t.M, 2)} ≈ <b>${frNum(t.coef * t.M, 2)} g/mol</b>
+               <div class="mol-note">C'est aussi la masse de ${t.coef} mol de ${P(t.formula)} : ${frNum(t.coef * t.M, 2)} g.</div>`;
+    } else {
+        head = `Total = <b>${frNum(total, 2)}</b> g·mol<sup>−1</sup>`;
+        dev = terms.map(t => `${t.coef > 1 ? t.coef + ' × ' : ''}M(${P(t.formula)}) = ${t.coef > 1 ? t.coef + ' × ' + frNum(t.M, 2) + ' = ' : ''}${frNum(t.coef * t.M, 2)} g/mol`).join('<br>')
+            + `<br>Total = ${terms.map(t => frNum(t.coef * t.M, 2)).join(' + ')} ≈ <b>${frNum(total, 2)} g/mol</b>`;
+    }
     out.innerHTML = `
-        <div class="mol-total">M(${molPretty(name)}) = <b>${frNum(total, 2)}</b> g·mol<sup>−1</sup></div>
-        <div class="mol-dev">M(${molPretty(name)}) = ${dev1}<br>= ${dev2}<br>≈ <b>${frNum(total, 2)} g/mol</b></div>
+        <div class="mol-total">${head}</div>
+        <div class="mol-dev">${dev}</div>
         <div class="mol-table-wrap"><table class="mol-table">
             <thead><tr><th>Élément</th><th>Atomes</th><th>M (g/mol)</th><th>Contribution</th><th>% en masse</th></tr></thead>
             <tbody>${atoms.map(a => {
@@ -939,8 +967,7 @@ function calculateComplexMass() {
                 return `<tr><td><b>${a}</b> <small>${escapeHTML(masses[a].n)}</small></td><td>${counts[a]}</td><td>${fm(masses[a].a)}</td><td>${frNum(part, 2)}</td>
                     <td><div class="mol-bar"><span style="width:${pct.toFixed(1)}%"></span></div>${pct.toFixed(1).replace('.', ',')} %</td></tr>`;
             }).join('')}</tbody>
-        </table></div>
-        ${note ? `<p class="mol-note">ℹ️ ${note}</p>` : ''}`;
+        </table></div>`;
 }
 function deleteMolChar() { $('mol-input').value = ''; calculateComplexMass(); }
 function addMolChar(ch) { $('mol-input').value += ch; calculateComplexMass(); }

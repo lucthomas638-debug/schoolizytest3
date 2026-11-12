@@ -37,6 +37,7 @@
     <script src="outils.js" defer></script>
     <script src="erreurs.js" defer></script>
     <script src="calcul.js" defer></script>
+    <script src="outils-lycee.js" defer></script>
 
 <style>
         /* --- VARIABLES --- */
@@ -3141,7 +3142,7 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
 .mol-key-row:last-child { margin-bottom: 0; }
 .mol-digits { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 .mol-atoms { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.mol-actions { grid-template-columns: 1fr 1fr 1fr 1fr 2fr; }
+.mol-actions { grid-template-columns: repeat(5, minmax(0, 1fr)) 2fr; }
 .mol-wrap .btn-calc { height: 44px; font-size: 1rem; box-shadow: 0 2px 0 #b9b9c6; touch-action: manipulation; }
 .mol-wrap .btn-calc.action { background: #fff; color: #555; font-size: .9rem; }
 .mol-wrap .btn-calc.action.red { background: #fdeeee; color: #c0392b; border-color: #f0c4c4; font-size: 1.1rem; }
@@ -3341,6 +3342,92 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
     .cm-types { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cm-q { font-size: 2rem; }
     .cm-pad button { height: 54px; }
+}
+
+/* ---------- Outils lycée (équilibrer, stats, titrage) ---------- */
+.ly-wrap { max-width: 980px; margin: 0 auto; }
+.ly-card { background: #fff; border-radius: 16px; padding: 16px 18px; box-shadow: 0 4px 15px rgba(0,0,0,.06); margin-bottom: 16px; }
+.ly-label { display: flex; flex-direction: column; gap: 5px; font-weight: 700; font-size: .88rem; color: #555; margin-bottom: 10px; }
+.ly-label select, .ly-card select { padding: 9px 10px; border: 2px solid #e6e1f2; border-radius: 10px; font-size: 1rem; background: #fff; font-weight: 500; }
+.ly-help { font-size: .85rem; color: #888; margin: 6px 2px 8px; }
+.ly-svg { width: 100%; height: auto; display: block; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.bal-zone:empty { display: none; }
+.bal-eq { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 6px 10px; padding: 10px 0 6px; }
+.bal-sp { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bal-step { display: flex; align-items: center; gap: 4px; background: #f6f2fd; border-radius: 999px; padding: 3px; }
+.bal-step button { width: 30px; height: 30px; border-radius: 50%; border: none; background: #fff; color: var(--brand-school); font-size: 1.15rem; font-weight: 800; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.12); touch-action: manipulation; }
+.bal-step span { min-width: 22px; text-align: center; font-weight: 800; color: var(--brand-school); }
+.bal-step span.one { color: #bbb; }
+.bal-f { font-size: 1.7rem; font-weight: 600; color: #2d2d3a; font-family: Georgia, 'Times New Roman', serif; white-space: nowrap; }
+.bal-f b { color: var(--brand-school); margin-right: 2px; font-family: var(--font-main); }
+.bal-f sub, .bal-f sup { font-size: .6em; }
+.bal-arrow, .bal-plus { font-size: 1.6rem; color: #888; padding-bottom: 4px; }
+.bal-arrow { color: var(--brand-school); font-size: 2rem; padding: 0 6px 2px; }
+.bal-status { text-align: center; margin: 12px auto 4px; padding: 10px 14px; border-radius: 12px; background: #f6f6fa; color: #555; max-width: 640px; }
+.bal-status.ok { background: #f0fdf4; color: #1e7b46; font-weight: 700; border: 1px solid #b7e4c7; }
+.bal-status.warn { background: #fff8ef; color: #8a5a00; border: 1px solid #f5c98b; }
+.bal-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
+.bal-actions .btn-passer { padding: 9px 14px; }
+.bal-actions .btn-effectuer { padding: 10px 18px; }
+.bal-actions .btn-effectuer:disabled { opacity: .4; cursor: default; }
+.bal-table { margin: 6px auto 0; border-collapse: collapse; min-width: 300px; }
+.bal-table th { font-size: .78rem; text-transform: uppercase; color: #999; padding: 6px 14px; border-bottom: 2px solid #eee; }
+.bal-table td { text-align: center; padding: 6px 14px; border-bottom: 1px solid #f1f1f4; font-size: 1.05rem; }
+.bal-table tr.ok td:last-child { color: #2b8a3e; font-weight: 800; }
+.bal-table tr.ko td { background: #fff5f5; }
+.bal-table tr.ko td:last-child { color: #c92a2a; font-weight: 800; }
+.st-tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
+.st-tab { border: 2px solid #e6e1f2; background: #fff; border-radius: 999px; padding: 9px 18px; font-weight: 800; color: #555; cursor: pointer; }
+.st-tab.active { background: var(--brand-school); border-color: var(--brand-school); color: #fff; }
+.st-input { width: 100%; box-sizing: border-box; border: 2px solid #e6e1f2; border-radius: 10px; padding: 10px 12px; font-size: 1rem; font-family: ui-monospace, Menlo, Consolas, monospace; resize: vertical; margin-bottom: 6px; }
+.st-input:focus, .mol-input:focus { border-color: var(--brand-school); outline: none; }
+.st-row .ly-label { flex-direction: row; align-items: center; gap: 10px; }
+.st-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.st-kpi { background: #fff; border-radius: 14px; padding: 12px; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,.05); display: flex; flex-direction: column; gap: 4px; }
+.st-kpi span { font-size: .8rem; color: #888; font-weight: 600; }
+.st-kpi b { font-size: 1.35rem; color: #2d2d3a; }
+.st-kpi.hl { background: #f6f2fd; } .st-kpi.hl b { color: var(--brand-school); }
+.st-card { background: #fff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 15px rgba(0,0,0,.05); margin-bottom: 16px; }
+.st-card h4 { margin: 0 0 8px; font-size: .95rem; color: #5b3fa0; }
+.st-card h4 small { color: #999; font-weight: 500; }
+.st-how { background: #fff; border-radius: 14px; padding: 12px 16px; box-shadow: 0 4px 14px rgba(0,0,0,.04); }
+.st-how summary { cursor: pointer; font-weight: 700; color: var(--brand-school); }
+.st-how p { margin: 8px 0; line-height: 1.55; color: #444; }
+.st-sorted { font-family: ui-monospace, Menlo, monospace; font-size: .9rem; color: #555; }
+.st-note { font-size: .88rem; color: #777; margin: 8px 0 0; }
+.st-table td, .st-table th { text-align: center; }
+.st-table td:first-child { text-align: left; font-weight: 700; color: #555; }
+.sim-exps, .sim-runs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.sim-runs { margin-top: 12px; color: #777; font-weight: 600; }
+.sim-runs .btn-passer { padding: 7px 12px; }
+.sim-exp { border: 2px solid #e6e1f2; background: #fff; border-radius: 12px; padding: 9px 14px; font-weight: 700; cursor: pointer; color: #444; }
+.sim-exp.active { border-color: var(--brand-school); background: #f6f2fd; color: var(--brand-school); }
+.sim-n { text-align: center; color: #555; }
+.tree-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.tree-inputs .ly-help { grid-column: 1 / -1; margin: 0; }
+.tree-calc p { margin: 6px 0; line-height: 1.6; }
+.tree-leaves { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; font-size: .92rem; }
+.tree-leaves span { background: #f6f2fd; border-radius: 8px; padding: 5px 8px; }
+.tit-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; max-width: 1100px; }
+.tit-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tit-check { display: flex; gap: 8px; align-items: center; font-size: .9rem; color: #555; margin: 4px 0 12px; cursor: pointer; }
+.tit-controls input[type=range] { accent-color: var(--brand-school); }
+.tit-beaker { display: flex; gap: 12px; align-items: center; background: #f8f9fb; border-radius: 12px; padding: 8px 12px; }
+.tit-beaker-svg { width: 74px; height: 80px; flex: none; }
+.tit-chart { padding: 10px 8px; }
+.tit-legend { font-size: .82rem; color: #777; margin: 4px 8px 2px; }
+.lg-d { display: inline-block; width: 22px; border-top: 2px dashed #20c997; vertical-align: middle; margin-right: 4px; }
+.tit-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tit-ok { background: #f0fdf4; border: 1px solid #b7e4c7; color: #1e5f37; border-radius: 10px; padding: 8px 12px; }
+.tit-ko { background: #fff5f5; border: 1px solid #f5c2c2; color: #8a2b2b; border-radius: 10px; padding: 8px 12px; }
+@media (max-width: 860px) {
+    .tit-layout { grid-template-columns: minmax(0, 1fr); }
+    .st-grid, .tit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+    .bal-f { font-size: 1.35rem; }
+    .tree-inputs { grid-template-columns: minmax(0, 1fr); }
+    .st-kpi b { font-size: 1.15rem; }
 }
 </style>
 
@@ -3690,6 +3777,21 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
                     <h3>Calcul mental</h3>
                     <p>Tables &amp; défis (CP → 6e)</p>
                 </div>
+                <div class="card purple" onclick="initStats(); navigateTo('view-tool-stats')">
+                    <span style="font-size:3rem;">📊</span>
+                    <h3>Stats &amp; probas</h3>
+                    <p>Boîte, simulations, arbres</p>
+                </div>
+                <div class="card yellow" onclick="initBalance(); navigateTo('view-tool-balance')">
+                    <span style="font-size:3rem;">⚛️</span>
+                    <h3>Équilibrer</h3>
+                    <p>Équations chimiques</p>
+                </div>
+                <div class="card" onclick="initTitrage(); navigateTo('view-tool-titrage')">
+                    <span style="font-size:3rem;">💧</span>
+                    <h3>Titrage pH</h3>
+                    <p>Simulateur de dosage</p>
+                </div>
                 <div class="card orange" onclick="initEquation(); navigateTo('view-tool-equation')">
                     <span style="font-size:3rem;">⚖️</span>
                     <h3>Équations</h3>
@@ -3929,6 +4031,108 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
             <div id="calcul-content" class="calcul-content"></div>
         </div>
 
+                <!-- Équilibrer une équation chimique -->
+        <div id="view-tool-balance" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Équilibrer une équation</h2>
+            <div class="ly-wrap">
+                <div class="ly-card">
+                    <label class="ly-label" for="bal-input"><span>Écris l'équation (réactifs <b>-&gt;</b> produits)</span></label>
+                    <input id="bal-input" class="mol-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="CH4 + O2 -> CO2 + H2O">
+                    <p class="ly-help">Ions : écris la charge à la fin (Cu2+, Fe3+, MnO4-, SO4^2-). Électrons : e-.</p>
+                    <div id="bal-error" class="mol-error"></div>
+                    <div id="bal-examples" class="tracer-examples"></div>
+                </div>
+                <div id="bal-zone" class="ly-card bal-zone"></div>
+            </div>
+        </div>
+
+        <!-- Statistiques et probabilités -->
+        <div id="view-tool-stats" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Statistiques &amp; probabilités</h2>
+            <div class="ly-wrap">
+                <div class="st-tabs">
+                    <button class="st-tab" data-t="stats" onclick="stTab('stats')">📊 Statistiques</button>
+                    <button class="st-tab" data-t="sim" onclick="stTab('sim')">🎲 Simulation</button>
+                    <button class="st-tab" data-t="tree" onclick="stTab('tree')">🌳 Arbre pondéré</button>
+                </div>
+                <div class="st-pane" data-t="stats">
+                    <div class="ly-card">
+                        <div class="st-row">
+                            <label class="ly-label">Saisie
+                                <select id="st-mode" onchange="stMode()"><option value="list">Liste de valeurs</option><option value="pairs">Valeurs + effectifs</option></select>
+                            </label>
+                        </div>
+                        <label class="ly-label" id="st-values-label" for="st-values">Valeurs (séparées par des espaces ou des ;)</label>
+                        <textarea id="st-values" class="st-input" rows="2"></textarea>
+                        <div id="st-eff-row" style="display:none;">
+                            <label class="ly-label" for="st-eff">Effectifs (dans le même ordre)</label>
+                            <textarea id="st-eff" class="st-input" rows="1" placeholder="3 5 2"></textarea>
+                        </div>
+                        <div id="st-msg" class="mol-error"></div>
+                        <div id="st-examples" class="tracer-examples"></div>
+                    </div>
+                    <div id="st-result"></div>
+                </div>
+                <div class="st-pane" data-t="sim" style="display:none;">
+                    <div class="ly-card">
+                        <div class="sim-exps">
+                            <button class="sim-exp" data-e="coin" onclick="stSimSet('coin')">🪙 Pile ou face</button>
+                            <button class="sim-exp" data-e="die" onclick="stSimSet('die')">🎲 Un dé</button>
+                            <button class="sim-exp" data-e="two" onclick="stSimSet('two')">🎲🎲 Somme de deux dés</button>
+                        </div>
+                        <div class="sim-runs">
+                            <span>Ajouter</span>
+                            <button class="btn-passer" onclick="stSimRun(1)">1</button>
+                            <button class="btn-passer" onclick="stSimRun(10)">10</button>
+                            <button class="btn-passer" onclick="stSimRun(100)">100</button>
+                            <button class="btn-passer" onclick="stSimRun(1000)">1 000</button>
+                            <button class="btn-passer" onclick="stSimRun(10000)">10 000</button>
+                            <span>lancers</span>
+                            <button class="btn-passer sim-reset" onclick="stSimSet(ST.sim.exp)">↺ Remettre à zéro</button>
+                        </div>
+                    </div>
+                    <div id="sim-result"></div>
+                </div>
+                <div class="st-pane" data-t="tree" style="display:none;">
+                    <div class="ly-card tree-inputs">
+                        <label class="ly-label"><span>P(A)</span><input id="tr-a" class="mol-input" value="0,3" inputmode="decimal"></label>
+                        <label class="ly-label"><span>P<sub>A</sub>(B)</span><input id="tr-ba" class="mol-input" value="0,8" inputmode="decimal"></label>
+                        <label class="ly-label"><span>P<sub>Ā</sub>(B)</span><input id="tr-bna" class="mol-input" value="0,1" inputmode="decimal"></label>
+                        <p class="ly-help">Décimal, fraction (1/4) ou pourcentage (30 %).</p>
+                    </div>
+                    <div id="tree-result"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Titrage pH-métrique -->
+        <div id="view-tool-titrage" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Simulateur de titrage</h2>
+            <div class="ly-wrap tit-layout">
+                <div class="ly-card tit-controls">
+                    <label class="ly-label">Solution titrée<select id="tit-sp"></select></label>
+                    <div class="tit-row">
+                        <label class="ly-label">C (mol/L)<input id="tit-c0" class="mol-input" value="0,1" inputmode="decimal"></label>
+                        <label class="ly-label">V₀ (mL)<input id="tit-v0" class="mol-input" value="10" inputmode="decimal"></label>
+                    </div>
+                    <p id="tit-titrant" class="ly-help"></p>
+                    <label class="ly-label">C' du titrant (mol/L)<input id="tit-ct" class="mol-input" value="0,1" inputmode="decimal"></label>
+                    <label class="ly-label">Indicateur coloré<select id="tit-ind"></select></label>
+                    <label class="tit-check"><input type="checkbox" id="tit-deriv"> Afficher la dérivée dpH/dV</label>
+                    <div id="tit-msg" class="mol-error"></div>
+                    <label class="ly-label">Volume versé<input type="range" id="tit-slider" min="0" max="20" step="0.05" value="5"></label>
+                    <div id="tit-beaker" class="tit-beaker"></div>
+                </div>
+                <div class="tit-main">
+                    <div id="tit-chart" class="ly-card tit-chart"></div>
+                    <div id="tit-result"></div>
+                </div>
+            </div>
+        </div>
+
         <!-- Outil : Résolution d'Équations -->
         <div id="view-tool-equation" class="view container">
             <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
@@ -4039,7 +4243,7 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
             <div class="mol-wrap">
                 <div class="mol-input-card">
                     <div id="mol-display" class="mol-screen" aria-hidden="true"></div>
-                    <input id="mol-input" class="mol-input" type="text" placeholder="Tape ta formule : C6H12O6, Ca(OH)2…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Formule chimique">
+                    <input id="mol-input" class="mol-input" type="text" placeholder="Tape ta formule : C6H12O6, 3CO2, Ca(OH)2…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Formule chimique">
                     <div id="mol-examples" class="tracer-examples mol-examples"></div>
                 </div>
                 <div class="mol-main-layout">
