@@ -338,7 +338,7 @@ const visibleSubjects = code => (subjectsData[code] || []).filter(s => hasConten
 const visibleClasses = level => (levelsData[level] || []).filter(c => visibleSubjects(c.code).length);
 function updateLevelButtons() {
     document.querySelectorAll('[onclick^="openLevelPage("]').forEach(b => {
-        const lvl = (b.getAttribute('onclick').match(/openLevelPage\('([^']+)'/) || [])[1];
+        const lvl = (b.getAttribute('onclick').match(/openLevelPage\(['"]([^'"]+)/) || [])[1];
         if (lvl) b.hidden = !visibleClasses(lvl).length;
     });
 }
