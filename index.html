@@ -38,6 +38,8 @@
     <script src="erreurs.js" defer></script>
     <script src="calcul.js" defer></script>
     <script src="outils-lycee.js" defer></script>
+    <script src="outils-maths.js" defer></script>
+    <script src="outils-pc.js" defer></script>
 
 <style>
         /* --- VARIABLES --- */
@@ -3471,6 +3473,118 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
     #view-tool-trigo .val-box { flex: 1 1 30%; min-width: 0; }
     #view-tool-trigo .trigo-visual-card { padding: 12px 6px; }
 }
+
+/* --- OUTILS v3 --- */
+.tools-section { max-width: 1100px; margin: 26px auto 12px; font-size: 1.15rem; color: #5b3fa0; }
+.tools-section:first-of-type { margin-top: 6px; }
+.var-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.var-row .ly-label { margin-bottom: 0; flex: 0 1 120px; }
+.var-row .ly-label.var-f { flex: 1 1 260px; }
+.var-row .st-input { margin-bottom: 0; font-family: inherit; }
+.var-table-wrap { overflow-x: auto; padding: 4px 0; }
+.var-svg { display: block; max-width: none; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.py-btn { border: 2px solid #e6e1f2; background: #fff; border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; color: #444; }
+.py-btn small { font-weight: 500; opacity: .7; font-size: .75em; }
+.py-btn.run { background: var(--brand-school); border-color: var(--brand-school); color: #fff; }
+.py-btn.check { background: #2b8a3e; border-color: #2b8a3e; color: #fff; }
+.py-btn.stop { background: #c92a2a; border-color: #c92a2a; color: #fff; }
+.py-btn:disabled { opacity: .5; cursor: default; }
+.py-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.py-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+.py-top select { padding: 9px 10px; border: 2px solid #e6e1f2; border-radius: 10px; font-size: .95rem; max-width: 100%; }
+.py-enonce { background: #f6f2fd; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; line-height: 1.5; }
+.py-enonce p { margin: 6px 0 0; }
+.py-niv { background: var(--brand-school); color: #fff; border-radius: 999px; padding: 2px 9px; font-size: .78rem; font-weight: 800; }
+.py-editor { display: flex; border: 2px solid #e6e1f2; border-radius: 12px; overflow: hidden; background: #1e1e2e; height: 300px; }
+.py-lines { margin: 0; padding: 12px 8px; background: #181825; color: #6c7086; text-align: right; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; user-select: none; overflow: hidden; min-width: 34px; }
+#py-code { flex: 1; min-width: 0; border: none; outline: none; resize: none; padding: 12px; background: #1e1e2e; color: #cdd6f4; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; tab-size: 4; white-space: pre; overflow: auto; }
+.py-in summary { cursor: pointer; font-weight: 700; color: #666; font-size: .9rem; }
+.py-in textarea { margin-top: 6px; }
+.py-head { font-weight: 800; color: #555; display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+#py-status { font-weight: 600; color: #888; font-size: .9rem; }
+.py-out { background: #11111b; color: #e6e6f0; border-radius: 10px; padding: 12px; min-height: 120px; max-height: 340px; overflow: auto; font: 13.5px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; margin: 0; }
+.py-err { color: #ff8787; }
+.py-score { font-weight: 800; margin: 12px 0 6px; color: #c92a2a; }
+.py-score.ok { color: #2b8a3e; }
+.py-test { font-size: .9rem; padding: 5px 8px; border-radius: 8px; margin: 4px 0; }
+.py-test.ok { background: #ebfbee; } .py-test.ko { background: #fff5f5; }
+.su-table { overflow-x: auto; }
+.su-table table { border-collapse: collapse; font-size: .88rem; }
+.su-table th, .su-table td { border: 1px solid #e6e1f2; padding: 5px 9px; text-align: center; white-space: nowrap; }
+.su-table th { background: #f6f2fd; color: #5b3fa0; }
+.su-py { background: #1e1e2e; color: #cdd6f4; border-radius: 10px; padding: 10px 12px; font-size: .88rem; overflow-x: auto; }
+.geo-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.geo-lbl { font-weight: 700; color: #777; font-size: .9rem; }
+.geo-bar .mode-btn { padding: 7px 10px; font-size: .88rem; }
+.geo-stage { position: relative; border: 1px solid #e6e1f2; border-radius: 12px; overflow: hidden; background: #fff; }
+.geo-svg { display: block; width: 100%; height: auto; font-family: system-ui, -apple-system, sans-serif; }
+.geo-svg .geo-name { font-size: 15px; font-weight: 800; fill: #2d2d3a; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.geo-svg .geo-len { font-size: 12px; font-weight: 700; fill: #5b3fa0; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.geo-coords { position: absolute; right: 8px; bottom: 6px; font-size: .8rem; color: #888; background: rgba(255,255,255,.85); padding: 2px 6px; border-radius: 6px; }
+.geo-snap { display: inline-flex; gap: 6px; align-items: center; margin-top: 8px; font-size: .88rem; color: #666; }
+.geo-info h4 { margin: 10px 0 6px; color: #5b3fa0; }
+.geo-info h4:first-child { margin-top: 0; }
+.geo-pyth { background: #fff5f5; border-left: 4px solid #e03131; padding: 8px 12px; border-radius: 8px; line-height: 1.6; }
+.geo-pyth.ok { background: #ebfbee; border-color: #2b8a3e; }
+.geo-thales { overflow-x: auto; }
+.tr-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.tr-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tr-inputs .st-input { margin: 0; font-family: inherit; }
+.tr-memo { margin-top: 12px; background: #f6f2fd; border-radius: 10px; padding: 10px 12px; font-size: .9rem; line-height: 1.8; }
+.tr-steps li { margin: 8px 0; line-height: 1.6; }
+.tr-kpis { margin-top: 12px; }
+.fr-inputs { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; justify-content: center; margin-top: 14px; }
+.fr-frac { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.fr-frac input { width: 74px; text-align: center; font-size: 1.3rem; font-weight: 700; padding: 6px; border: 2px solid #e6e1f2; border-radius: 10px; }
+.fr-frac span { width: 84px; height: 3px; background: #2d2d3a; border-radius: 2px; }
+.fr-frac-wrap { display: inline-flex; align-items: center; gap: 14px; }
+.fr-and { font-weight: 800; color: #888; }
+.fr-views { display: flex; gap: 6px; }
+.fr-figs { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.fr-fig { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; max-width: 100%; }
+.fr-svg { width: 308px; max-width: 70vw; height: auto; }
+.fr-lab { font-size: 1.25rem; }
+.ci-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.ci-svg { max-width: 760px; margin: 0 auto; }
+.ci-click { cursor: pointer; }
+.ci-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f1eef8; flex-wrap: wrap; }
+.ci-item span { font-weight: 700; flex: 1; }
+.ci-item input { width: 74px; padding: 5px 7px; border: 2px solid #e6e1f2; border-radius: 8px; }
+.ci-item .btn-passer { padding: 5px 10px; }
+.ci-x { border: none; background: #fff0f0; color: #c92a2a; border-radius: 8px; width: 30px; height: 30px; cursor: pointer; font-weight: 800; }
+.ci-add { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+#ci-controls h4 { margin: 12px 0 4px; color: #5b3fa0; }
+#ci-controls input[type=range], .op-sliders input[type=range], #view-tool-oscillo input[type=range], #pj-t { width: 100%; accent-color: var(--brand-school); }
+.ci-warn { background: #fff4e6; border-left: 4px solid #e8590c; padding: 8px 12px; border-radius: 8px; }
+.av-inputs { display: grid; gap: 8px; }
+.av-in { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 6px 0; border-bottom: 1px solid #f1eef8; }
+.av-sp { font-weight: 800; min-width: 90px; font-size: 1.05rem; }
+.av-in input { width: 96px; padding: 6px 8px; border: 2px solid #e6e1f2; border-radius: 8px; }
+.av-m small { color: #999; }
+.av-h { margin: 0 0 8px; color: #5b3fa0; }
+.av-eq { font-size: 1.2rem; font-weight: 700; text-align: center; }
+.av-scroll { overflow-x: auto; }
+.av-table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.av-table th, .av-table td { border: 1px solid #e6e1f2; padding: 7px 9px; text-align: center; white-space: nowrap; }
+.av-table th.av-r { background: #fff4e6; } .av-table th.av-p { background: #ebfbee; }
+.av-final td { font-weight: 700; }
+.av-lim { background: #ffe3e3; color: #c92a2a; }
+.op-svg { background: #fff; border-radius: 10px; }
+.op-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 10px; }
+.os-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; }
+.os-svg { border-radius: 10px; }
+#view-tool-oscillo h4 { margin: 4px 0 10px; color: #5b3fa0; }
+.os-hidden { display: none; }
+.os-quiz { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.os-quiz input { width: 90px; padding: 6px 8px; border: 2px solid #e6e1f2; border-radius: 8px; }
+@media (max-width: 760px) {
+    .tr-layout, .ci-layout, .os-layout { grid-template-columns: minmax(0, 1fr); }
+    .py-editor { height: 260px; }
+    .tr-inputs { grid-template-columns: 1fr; }
+}
+.ly-wrap [hidden] { display: none !important; }
+#ci-svg, .op-scroll { overflow-x: auto; }
+@media (max-width: 600px) { .ci-svg { min-width: 520px; } .op-svg { min-width: 600px; } }
 </style>
 
 <script defer src="https://unpkg.com/mathlive@0.111.4"></script>
@@ -3725,7 +3839,7 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
                         <div class="about-item"><span class="about-ico">✍️</span><div><strong>Quiz et Défi 1 minute</strong><span class="txt">Pour vérifier ce qui est acquis, avec la correction détaillée.</span></div></div>
                         <div class="about-item"><span class="about-ico">🧠</span><div><strong>Exercices corrigés</strong><span class="txt">Pour appliquer le cours, avec niveau de difficulté et durée.</span></div></div>
                         <div class="about-item"><span class="about-ico">🃏</span><div><strong>Flashcards et récitation</strong><span class="txt">Pour mémoriser les définitions et les formules.</span></div></div>
-                        <div class="about-item"><span class="about-ico">🧰</span><div><strong>Outils gratuits</strong><span class="txt">Calcul mental, traceur de courbes, équations, repère, cercle trigo, tableau périodique, convertisseur, masse molaire…</span></div></div>
+                        <div class="about-item"><span class="about-ico">🧰</span><div><strong>Outils gratuits</strong><span class="txt">Python, traceur, tableaux de variations, géométrie, suites, probabilités, circuits, optique, oscilloscope, tableau périodique… plus de 25 outils</span></div></div>
                     <div class="about-item"><span class="about-ico">🔁</span><div><strong>Mes erreurs</strong><span class="txt">Les questions ratées aux quiz reviennent au bon moment, jusqu'à ce qu'elles soient sues.</span></div></div>
                         <div class="about-item"><span class="about-ico">⏱️</span><div><strong>Minuteur Pomodoro</strong><span class="txt">25 minutes de concentration, puis une pause.</span></div></div>
                     </div>
@@ -3765,85 +3879,146 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
             <div class="btn-back" onclick="navigateTo('view-home')">← Retour Accueil</div>
             <h2 class="view-title">Boîte à Outils</h2>
             
+            <h3 class="tools-section">➗ Mathématiques</h3>
             <div class="tools-grid">
-                
-                <div class="card purple" onclick="initTrigo(); navigateTo('view-tool-trigo')">
-                    <span style="font-size:3rem;">📐</span>
-                    <h3>Cercle Trigo</h3>
-                    <p>Visualiser Cos, Sin, Tan</p>
-                </div>
-
-                <div class="card orange" onclick="initRepere(); navigateTo('view-tool-repere')">
-                    <span style="font-size:3rem;">📈</span>
-                    <h3>Repère Graphique</h3>
-                    <p>Placer des points</p>
-                </div>
-
-                <div class="card yellow" onclick="initTableau(); navigateTo('view-tool-tableau')">
-                    <span style="font-size:3rem;">🧪</span>
-                    <h3>Tableau Périodique</h3>
-                    <p>Chimie & Atomes</p>
-                </div>
-
-                <div class="card green" onclick="initConverter(); navigateTo('view-tool-converter')">
-                    <span style="font-size:3rem;">🔄</span>
-                    <h3>Convertisseur</h3>
-                    <p>Unités & Mesures</p>
-                </div>
-
                 <div class="card purple" onclick="initGraph(); navigateTo('view-tool-graph')">
                     <span style="font-size:3rem;">📉</span>
                     <h3>Traceur</h3>
                     <p>Fonctions graphiques</p>
-                </div>
-
-                <div class="card" onclick="navigateTo('view-tool-numworks')">
-                    <span style="font-size:3rem;">🧮</span>
-                    <h3>NumWorks</h3>
-                    <p>Calculatrice Lycée</p>
-                </div>
-
-                <div class="card" onclick="initBiblio(); navigateTo('view-tool-biblio')">
-                    <span style="font-size:3rem;">📚</span>
-                    <h3>Annales</h3>
-                    <p>Sujets Bac & Corrigés</p>
-                </div>
-
-                <div class="card" onclick="initMol(); navigateTo('view-tool-mol')">
-                    <span style="font-size:3.2rem;">⚗️</span>
-                    <h3>Masse Molaire</h3>
-                    <p>Calculateur Chimie</p>
-                </div>
-                <div class="card green" onclick="initCalcul(); navigateTo('view-tool-calcul')">
-                    <span style="font-size:3rem;">🧠</span>
-                    <h3>Calcul mental</h3>
-                    <p>Tables &amp; défis (CP → 6e)</p>
-                </div>
-                <div class="card purple" onclick="initStats(); navigateTo('view-tool-stats')">
-                    <span style="font-size:3rem;">📊</span>
-                    <h3>Stats &amp; probas</h3>
-                    <p>Boîte, simulations, arbres</p>
-                </div>
-                <div class="card yellow" onclick="initBalance(); navigateTo('view-tool-balance')">
-                    <span style="font-size:3rem;">⚛️</span>
-                    <h3>Équilibrer</h3>
-                    <p>Équations chimiques</p>
-                </div>
-                <div class="card" onclick="initTitrage(); navigateTo('view-tool-titrage')">
-                    <span style="font-size:3rem;">💧</span>
-                    <h3>Titrage pH</h3>
-                    <p>Simulateur de dosage</p>
                 </div>
                 <div class="card orange" onclick="initEquation(); navigateTo('view-tool-equation')">
                     <span style="font-size:3rem;">⚖️</span>
                     <h3>Équations</h3>
                     <p>Résolution pas à pas</p>
                 </div>
-
+                <div class="card purple" onclick="initVariations(); navigateTo('view-tool-variations')">
+                    <span style="font-size:3rem;">↗️</span>
+                    <h3>Variations</h3>
+                    <p>Dérivée et tableau de variations</p>
+                </div>
+                <div class="card green" onclick="initSuites(); navigateTo('view-tool-suites')">
+                    <span style="font-size:3rem;">🔢</span>
+                    <h3>Suites</h3>
+                    <p>Termes, toile, seuil</p>
+                </div>
+                <div class="card" onclick="initPython(); navigateTo('view-tool-python')">
+                    <span style="font-size:3rem;">🐍</span>
+                    <h3>Python</h3>
+                    <p>Programmer et s'entraîner</p>
+                </div>
+                <div class="card purple" onclick="initTrigo(); navigateTo('view-tool-trigo')">
+                    <span style="font-size:3rem;">📐</span>
+                    <h3>Cercle Trigo</h3>
+                    <p>Cos, sin, tan</p>
+                </div>
+                <div class="card orange" onclick="initTrigoRect(); navigateTo('view-tool-trigorect')">
+                    <span style="font-size:3rem;">📏</span>
+                    <h3>SOH CAH TOA</h3>
+                    <p>Triangle rectangle (3e)</p>
+                </div>
+                <div class="card orange" onclick="initRepere(); navigateTo('view-tool-repere')">
+                    <span style="font-size:3rem;">📈</span>
+                    <h3>Repère</h3>
+                    <p>Points et vecteurs</p>
+                </div>
+                <div class="card green" onclick="initGeo(); navigateTo('view-tool-geo')">
+                    <span style="font-size:3rem;">🔺</span>
+                    <h3>Géométrie</h3>
+                    <p>Pythagore, Thalès…</p>
+                </div>
+                <div class="card yellow" onclick="initFractions(); navigateTo('view-tool-fractions')">
+                    <span style="font-size:3rem;">🍕</span>
+                    <h3>Fractions</h3>
+                    <p>Voir et calculer (CM → 5e)</p>
+                </div>
+                <div class="card purple" onclick="initStats(); navigateTo('view-tool-stats')">
+                    <span style="font-size:3rem;">📊</span>
+                    <h3>Stats &amp; probas</h3>
+                    <p>Boîte, simulations, arbres</p>
+                </div>
+                <div class="card" onclick="initLois(); navigateTo('view-tool-lois')">
+                    <span style="font-size:3rem;">🔔</span>
+                    <h3>Lois de probabilité</h3>
+                    <p>Binomiale, normale…</p>
+                </div>
+                <div class="card green" onclick="initCalcul(); navigateTo('view-tool-calcul')">
+                    <span style="font-size:3rem;">🧠</span>
+                    <h3>Calcul mental</h3>
+                    <p>Tables &amp; défis (CP → 6e)</p>
+                </div>
+            </div>
+            <h3 class="tools-section">🔬 Physique-chimie</h3>
+            <div class="tools-grid">
+                <div class="card yellow" onclick="initTableau(); navigateTo('view-tool-tableau')">
+                    <span style="font-size:3rem;">🧪</span>
+                    <h3>Tableau Périodique</h3>
+                    <p>Chimie &amp; atomes</p>
+                </div>
+                <div class="card" onclick="initMol(); navigateTo('view-tool-mol')">
+                    <span style="font-size:3rem;">⚗️</span>
+                    <h3>Masse Molaire</h3>
+                    <p>Calculateur chimie</p>
+                </div>
+                <div class="card yellow" onclick="initBalance(); navigateTo('view-tool-balance')">
+                    <span style="font-size:3rem;">⚛️</span>
+                    <h3>Équilibrer</h3>
+                    <p>Équations chimiques</p>
+                </div>
+                <div class="card purple" onclick="initAvancement(); navigateTo('view-tool-avancement')">
+                    <span style="font-size:3rem;">📋</span>
+                    <h3>Avancement</h3>
+                    <p>Réactif limitant, état final</p>
+                </div>
+                <div class="card green" onclick="initDilution(); navigateTo('view-tool-dilution')">
+                    <span style="font-size:3rem;">💧</span>
+                    <h3>Dilution</h3>
+                    <p>Et dissolution, protocoles</p>
+                </div>
+                <div class="card" onclick="initTitrage(); navigateTo('view-tool-titrage')">
+                    <span style="font-size:3rem;">🧫</span>
+                    <h3>Titrage pH</h3>
+                    <p>Simulateur de dosage</p>
+                </div>
+                <div class="card orange" onclick="initCircuit(); navigateTo('view-tool-circuit')">
+                    <span style="font-size:3rem;">💡</span>
+                    <h3>Circuits</h3>
+                    <p>Série et dérivation</p>
+                </div>
+                <div class="card purple" onclick="initOscillo(); navigateTo('view-tool-oscillo')">
+                    <span style="font-size:3rem;">〰️</span>
+                    <h3>Oscilloscope</h3>
+                    <p>Période, fréquence, son</p>
+                </div>
+                <div class="card green" onclick="initOptique(); navigateTo('view-tool-optique')">
+                    <span style="font-size:3rem;">🔍</span>
+                    <h3>Banc d'optique</h3>
+                    <p>Lentille convergente</p>
+                </div>
+                <div class="card orange" onclick="initProjectile(); navigateTo('view-tool-projectile')">
+                    <span style="font-size:3rem;">🏀</span>
+                    <h3>Projectile</h3>
+                    <p>Chute libre, trajectoire</p>
+                </div>
+            </div>
+            <h3 class="tools-section">🧰 Pratique</h3>
+            <div class="tools-grid">
+                <div class="card green" onclick="initConverter(); navigateTo('view-tool-converter')">
+                    <span style="font-size:3rem;">🔄</span>
+                    <h3>Convertisseur</h3>
+                    <p>Unités &amp; mesures</p>
+                </div>
+                <div class="card" onclick="navigateTo('view-tool-numworks')">
+                    <span style="font-size:3rem;">🧮</span>
+                    <h3>NumWorks</h3>
+                    <p>Calculatrice lycée</p>
+                </div>
+                <div class="card" onclick="initBiblio(); navigateTo('view-tool-biblio')">
+                    <span style="font-size:3rem;">📚</span>
+                    <h3>Annales</h3>
+                    <p>Sujets &amp; corrigés</p>
+                </div>
             </div>
         </div>
-
-        <!-- Cercle Trigo -->
 
         <div id="view-tool-trigo" class="view container">
             <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
@@ -3927,6 +4102,287 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
                     </div>
 
                 </div>
+            </div>
+        </div>
+
+
+        <!-- ===== OUTILS v3 : maths ===== -->
+        <div id="view-tool-python" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Python</h2>
+            <div class="ly-wrap">
+                <div class="ly-card">
+                    <div class="py-top">
+                        <select id="py-ex" onchange="pyChoose(this.value)" aria-label="Exercice"></select>
+                        <div id="py-samples" class="tracer-examples"></div>
+                    </div>
+                    <div id="py-enonce" class="py-enonce" hidden></div>
+                    <div class="py-editor"><pre id="py-lines" class="py-lines" aria-hidden="true">1</pre><textarea id="py-code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code Python"></textarea></div>
+                    <div class="py-actions">
+                        <button id="py-run" class="py-btn run" onclick="pyRun()">▶ Exécuter <small>Ctrl+Entrée</small></button>
+                        <button id="py-check" class="py-btn check" onclick="pyRun(true)" hidden>✓ Vérifier</button>
+                        <button id="py-stop" class="py-btn stop" onclick="pyStop()" hidden>⏹ Arrêter</button>
+                        <button id="py-sol" class="py-btn" onclick="pyShowSolution()" hidden>💡 Solution</button>
+                    </div>
+                    <details id="py-in-box" class="py-in"><summary>Entrées pour <code>input()</code></summary><textarea id="py-inputs" class="st-input" rows="3" placeholder="Une valeur par ligne"></textarea></details>
+                </div>
+                <div class="ly-card">
+                    <div class="py-head">Console <span id="py-status"></span></div>
+                    <pre id="py-out" class="py-out"></pre>
+                    <div id="py-tests"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-tool-variations" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Tableau de variations</h2>
+            <div class="ly-wrap">
+                <div class="ly-card">
+                    <div class="var-row">
+                        <label class="ly-label var-f">f(x) = <input id="var-f" class="st-input" type="text" autocomplete="off" placeholder="ex. x^3 - 3x + 1"></label>
+                        <label class="ly-label">de <input id="var-a" class="st-input" type="text" value="-10" inputmode="decimal"></label>
+                        <label class="ly-label">à <input id="var-b" class="st-input" type="text" value="10" inputmode="decimal"></label>
+                        <button class="py-btn run" onclick="varRun()">Étudier</button>
+                    </div>
+                    <p class="ly-help">Écris par exemple <code>2x^2-3x+1</code>, <code>(x+1)/(x-2)</code>, <code>x*e^(-x)</code>, <code>ln(x)</code>, <code>sqrt(x)</code>.</p>
+                    <div id="var-msg" class="mol-error"></div>
+                    <div id="var-examples" class="tracer-examples"></div>
+                </div>
+                <div id="var-result"></div>
+            </div>
+        </div>
+
+        <div id="view-tool-geo" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Géométrie dynamique</h2>
+            <div class="ly-wrap">
+                <div class="ly-card">
+                    <div class="geo-bar">
+                        <span class="geo-lbl">Figures :</span>
+                        <button class="geo-preset sim-exp" data-p="pyth" onclick="geoPreset('pyth')">📐 Pythagore</button>
+                        <button class="geo-preset sim-exp" data-p="thales" onclick="geoPreset('thales')">🔺 Thalès</button>
+                        <button class="geo-preset sim-exp" data-p="circ" onclick="geoPreset('circ')">⭕ Cercle circonscrit</button>
+                        <button class="geo-preset sim-exp" data-p="free" onclick="geoPreset('free')">✏️ Page blanche</button>
+                    </div>
+                    <div class="geo-bar">
+                        <button class="geo-mode mode-btn active" data-m="move" onclick="geoMode('move')">✋ Déplacer</button>
+                        <button class="geo-mode mode-btn" data-m="point" onclick="geoMode('point')">• Point</button>
+                        <button class="geo-mode mode-btn" data-m="seg" onclick="geoMode('seg')">— Segment</button>
+                        <button class="geo-mode mode-btn" data-m="line" onclick="geoMode('line')">↔ Droite</button>
+                        <button class="geo-mode mode-btn" data-m="circle" onclick="geoMode('circle')">◯ Cercle</button>
+                        <button class="geo-mode mode-btn" data-m="mid" onclick="geoMode('mid')">◦ Milieu</button>
+                        <button class="geo-mode mode-btn" data-m="med" onclick="geoMode('med')">⊥ Médiatrice</button>
+                        <button class="geo-mode mode-btn" data-m="erase" onclick="geoMode('erase')">🧽 Gomme</button>
+                    </div>
+                    <p id="geo-help" class="ly-help">Fais glisser les points libres (violets) : toute la figure suit.</p>
+                    <div class="geo-stage"><svg id="geo-svg" viewBox="0 0 640 420" class="geo-svg" role="img" aria-label="figure de géométrie"></svg><span id="geo-coords" class="geo-coords"></span></div>
+                    <label class="geo-snap"><input type="checkbox" checked onchange="GEO.snap=this.checked"> Aimanter aux demi-carreaux (1 carreau = 1 cm)</label>
+                </div>
+                <div id="geo-info" class="ly-card geo-info"></div>
+            </div>
+        </div>
+
+        <div id="view-tool-suites" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Suites numériques</h2>
+            <div class="ly-wrap">
+                <div class="ly-card">
+                    <div class="st-tabs"><button class="st-tab su-kind" data-k="rec" onclick="suKind('rec');suRun()">Par récurrence</button><button class="st-tab su-kind" data-k="exp" onclick="suKind('exp');suRun()">Forme explicite</button></div>
+                    <div class="var-row">
+                        <label class="ly-label var-f"><span id="su-f-label">u<sub>n+1</sub> =</span> <input id="su-f" class="st-input" type="text" autocomplete="off"></label>
+                        <label class="ly-label" id="su-u0-wrap"><span>u<sub>0</sub> =</span> <input id="su-u0" class="st-input" type="text" inputmode="decimal"></label>
+                        <label class="ly-label">termes <input id="su-n" class="st-input" type="number" min="2" max="200" value="15"></label>
+                        <label class="ly-label">seuil <input id="su-s" class="st-input" type="text" inputmode="decimal" placeholder="option"></label>
+                        <button class="py-btn run" onclick="suRun()">Calculer</button>
+                    </div>
+                    <div id="su-msg" class="mol-error"></div>
+                    <div id="su-examples" class="tracer-examples"></div>
+                </div>
+                <div id="su-result"></div>
+            </div>
+        </div>
+
+        <div id="view-tool-trigorect" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Trigonométrie (triangle rectangle)</h2>
+            <div class="ly-wrap">
+                <div class="tr-layout">
+                    <div class="ly-card">
+                        <p class="ly-help">Triangle <strong>ABC rectangle en A</strong>, on étudie l'angle <strong>B</strong>. Remplis <strong>deux</strong> cases (dont une longueur) : je calcule les autres.</p>
+                        <div class="tr-inputs">
+                            <label class="ly-label" style="color:#1c7ed6">AB (adjacent) <input id="tr-ab" class="st-input" type="text" inputmode="decimal" value="4" oninput="trRun()"></label>
+                            <label class="ly-label" style="color:#e8590c">AC (opposé) <input id="tr-ac" class="st-input" type="text" inputmode="decimal" oninput="trRun()"></label>
+                            <label class="ly-label" style="color:#8459cf">BC (hypoténuse) <input id="tr-bc" class="st-input" type="text" inputmode="decimal" oninput="trRun()"></label>
+                            <label class="ly-label" style="color:#2b8a3e">angle B (en °) <input id="tr-b" class="st-input" type="text" inputmode="decimal" value="35" oninput="trRun()"></label>
+                        </div>
+                        <button class="btn-passer" onclick="trClear()">Effacer</button>
+                        <div id="tr-msg" class="mol-error"></div>
+                        <div class="tr-memo"><strong>CAH SOH TOA</strong> : $\cos = \dfrac{\text{adjacent}}{\text{hypoténuse}}$ ; $\sin = \dfrac{\text{opposé}}{\text{hypoténuse}}$ ; $\tan = \dfrac{\text{opposé}}{\text{adjacent}}$</div>
+                    </div>
+                    <div class="ly-card"><div id="tr-fig"></div></div>
+                </div>
+                <div id="tr-result"></div>
+            </div>
+        </div>
+
+        <div id="view-tool-fractions" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Fractions</h2>
+            <div class="ly-wrap">
+                <div class="ly-card">
+                    <div class="sim-exps">
+                        <button class="sim-exp fr-op" data-v="cmp" onclick="frSet('op','cmp')">⚖️ Comparer</button>
+                        <button class="sim-exp fr-op active" data-v="add" onclick="frSet('op','add')">➕ Additionner</button>
+                        <button class="sim-exp fr-op" data-v="sub" onclick="frSet('op','sub')">➖ Soustraire</button>
+                        <button class="sim-exp fr-op" data-v="mul" onclick="frSet('op','mul')">✖️ Multiplier</button>
+                        <button class="sim-exp fr-op" data-v="div" onclick="frSet('op','div')">➗ Diviser</button>
+                        <button class="sim-exp fr-op" data-v="simp" onclick="frSet('op','simp')">✂️ Simplifier</button>
+                    </div>
+                    <div class="fr-inputs">
+                        <div class="fr-frac"><input id="fr-a" type="number" min="0" value="1" oninput="frRun()" aria-label="numérateur 1"><span></span><input id="fr-b" type="number" min="1" value="2" oninput="frRun()" aria-label="dénominateur 1"></div>
+                        <div id="fr-second" class="fr-frac-wrap"><span class="fr-and">et</span><div class="fr-frac"><input id="fr-c" type="number" min="0" value="1" oninput="frRun()" aria-label="numérateur 2"><span></span><input id="fr-d" type="number" min="1" value="3" oninput="frRun()" aria-label="dénominateur 2"></div></div>
+                        <div class="fr-views"><button class="st-tab fr-view active" data-v="bar" onclick="frSet('view','bar')">▬ Barres</button><button class="st-tab fr-view" data-v="disk" onclick="frSet('view','disk')">◔ Disques</button></div>
+                    </div>
+                    <div id="fr-msg" class="mol-error"></div>
+                </div>
+                <div id="fr-result"></div>
+            </div>
+        </div>
+
+        <div id="view-tool-lois" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Lois de probabilité</h2>
+            <div class="ly-wrap">
+                <div class="st-tabs"><button class="st-tab lo-tab" data-t="bin" onclick="loTab('bin')">Binomiale</button><button class="st-tab lo-tab" data-t="geo" onclick="loTab('geo')">Géométrique</button><button class="st-tab lo-tab" data-t="norm" onclick="loTab('norm')">Normale</button></div>
+                <div class="ly-card">
+                    <div class="lo-pane var-row" data-t="bin">
+                        <label class="ly-label">n <input id="lo-n" class="st-input" type="number" min="1" max="300" value="20" oninput="loRun()"></label>
+                        <label class="ly-label">p <input id="lo-p" class="st-input" type="text" inputmode="decimal" value="0,3" oninput="loRun()"></label>
+                        <label class="ly-label">Calculer <select id="lo-q" onchange="loRun()"><option value="eq">P(X = k)</option><option value="le">P(X ≤ k)</option><option value="ge">P(X ≥ k)</option><option value="between">P(a ≤ X ≤ b)</option></select></label>
+                        <label class="ly-label">k (ou a) <input id="lo-k" class="st-input" type="number" value="6" oninput="loRun()"></label>
+                        <label class="ly-label" id="lo-k2-wrap" hidden>b <input id="lo-k2" class="st-input" type="number" value="8" oninput="loRun()"></label>
+                    </div>
+                    <div class="lo-pane var-row" data-t="geo" hidden>
+                        <label class="ly-label">p <input id="lo-pg" class="st-input" type="text" inputmode="decimal" value="0,2" oninput="loRun()"></label>
+                        <label class="ly-label">Calculer <select id="lo-qg" onchange="loRun()"><option value="eq">P(X = k)</option><option value="le">P(X ≤ k)</option><option value="ge">P(X ≥ k)</option><option value="between">P(a ≤ X ≤ b)</option></select></label>
+                        <label class="ly-label">k (ou a) <input id="lo-kg" class="st-input" type="number" min="1" value="3" oninput="loRun()"></label>
+                        <label class="ly-label" id="lo-k2g-wrap" hidden>b <input id="lo-k2g" class="st-input" type="number" value="6" oninput="loRun()"></label>
+                    </div>
+                    <div class="lo-pane var-row" data-t="norm" hidden>
+                        <label class="ly-label">μ <input id="lo-mu" class="st-input" type="text" inputmode="decimal" value="100" oninput="loRun()"></label>
+                        <label class="ly-label">σ <input id="lo-sigma" class="st-input" type="text" inputmode="decimal" value="15" oninput="loRun()"></label>
+                        <label class="ly-label">Calculer <select id="lo-qn" onchange="loRun()"><option value="between">P(a ≤ X ≤ b)</option><option value="le">P(X ≤ b)</option><option value="ge">P(X ≥ a)</option></select></label>
+                        <label class="ly-label" id="lo-a-wrap">a <input id="lo-a" class="st-input" type="text" inputmode="decimal" value="85" oninput="loRun()"></label>
+                        <label class="ly-label" id="lo-b-wrap">b <input id="lo-b" class="st-input" type="text" inputmode="decimal" value="115" oninput="loRun()"></label>
+                    </div>
+                    <div id="lo-msg" class="mol-error"></div>
+                </div>
+                <div id="lo-result"></div>
+            </div>
+        </div>
+
+        <!-- ===== OUTILS v3 : physique-chimie ===== -->
+        <div id="view-tool-circuit" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Simulateur de circuits</h2>
+            <div class="ly-wrap">
+                <div class="st-tabs"><button class="st-tab ci-mode active" data-m="serie" onclick="ciMode('serie')">En série</button><button class="st-tab ci-mode" data-m="deriv" onclick="ciMode('deriv')">En dérivation</button></div>
+                <div class="ly-card"><div id="ci-svg"></div><p class="ly-help">Clique sur un interrupteur pour l'ouvrir ou le fermer. Les lampes brillent plus ou moins selon la puissance reçue.</p></div>
+                <div class="ci-layout"><div class="ly-card" id="ci-controls"></div><div class="ly-card" id="ci-laws"></div></div>
+            </div>
+        </div>
+
+        <div id="view-tool-avancement" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Tableau d'avancement</h2>
+            <div class="ly-wrap">
+                <div class="ly-card">
+                    <div class="var-row"><label class="ly-label var-f">Équation (même non ajustée) <input id="av-eq" class="st-input" type="text" autocomplete="off" placeholder="ex. CH4 + O2 -> CO2 + H2O"></label><button class="py-btn run" onclick="avLoad()">Valider</button></div>
+                    <div id="av-msg" class="mol-error"></div>
+                    <div id="av-examples" class="tracer-examples"></div>
+                </div>
+                <div class="ly-card"><h4 class="av-h">Quantités initiales</h4><div id="av-inputs" class="av-inputs"></div></div>
+                <div id="av-result"></div>
+            </div>
+        </div>
+
+        <div id="view-tool-dilution" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Dilution &amp; dissolution</h2>
+            <div class="ly-wrap">
+                <div class="st-tabs"><button class="st-tab di-tab" data-t="dil" onclick="diTab('dil')">💧 Dilution</button><button class="st-tab di-tab" data-t="sol" onclick="diTab('sol')">🧂 Dissolution</button></div>
+                <div class="ly-card">
+                    <div class="di-pane var-row" data-t="dil">
+                        <label class="ly-label">C₀ (solution mère) <input id="di-c0" class="st-input" type="text" inputmode="decimal" value="0,10" oninput="diRun()"></label>
+                        <label class="ly-label">C₁ (solution fille) <input id="di-c1" class="st-input" type="text" inputmode="decimal" value="0,010" oninput="diRun()"></label>
+                        <label class="ly-label">V₁ (en mL) <input id="di-v1" class="st-input" type="text" inputmode="decimal" value="100" oninput="diRun()"></label>
+                        <p class="ly-help">C₀ et C₁ dans la même unité (mol/L ou g/L).</p>
+                    </div>
+                    <div class="di-pane var-row" data-t="sol" hidden>
+                        <label class="ly-label">Concentration <input id="di-c" class="st-input" type="text" inputmode="decimal" value="0,10" oninput="diRun()"></label>
+                        <label class="ly-label">Unité <select id="di-unit" onchange="diRun()"><option value="mol">mol/L</option><option value="g">g/L</option></select></label>
+                        <label class="ly-label">Volume (mL) <input id="di-v" class="st-input" type="text" inputmode="decimal" value="250" oninput="diRun()"></label>
+                        <label class="ly-label">Soluté <input id="di-f" class="st-input" type="text" value="NaCl" oninput="diRun()"></label>
+                    </div>
+                    <div id="di-msg" class="mol-error"></div>
+                </div>
+                <div id="di-result"></div>
+            </div>
+        </div>
+
+        <div id="view-tool-optique" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Banc d'optique</h2>
+            <div class="ly-wrap">
+                <div class="ly-card"><div class="op-scroll"><svg id="op-svg" class="ly-svg op-svg" viewBox="0 0 760 300" role="img" aria-label="lentille convergente"></svg></div>
+                    <div class="op-sliders">
+                        <label class="ly-label"><span>Distance focale f' : <strong id="op-f-val"></strong></span><input id="op-f" type="range" min="1" max="12" step="0.5" value="4" oninput="opRun()"></label>
+                        <label class="ly-label"><span>Position de l'objet OA : <strong id="op-oa-val"></strong></span><input id="op-oa" type="range" min="-30" max="-0.5" step="0.5" value="-10" oninput="opRun()"></label>
+                        <label class="ly-label"><span>Taille de l'objet AB : <strong id="op-ab-val"></strong></span><input id="op-ab" type="range" min="0.5" max="4" step="0.5" value="2" oninput="opRun()"></label>
+                    </div>
+                </div>
+                <div id="op-info"></div>
+            </div>
+        </div>
+
+        <div id="view-tool-projectile" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Mouvement d'un projectile</h2>
+            <div class="ly-wrap">
+                <div class="ly-card">
+                    <div class="op-sliders">
+                        <label class="ly-label"><span>Vitesse initiale v₀ : <strong id="pj-v0-val"></strong></span><input id="pj-v0" type="range" min="1" max="40" step="0.5" value="15" oninput="pjRun()"></label>
+                        <label class="ly-label"><span>Angle de tir α : <strong id="pj-a-val"></strong></span><input id="pj-a" type="range" min="0" max="90" step="1" value="45" oninput="pjRun()"></label>
+                        <label class="ly-label"><span>Hauteur de départ h : <strong id="pj-h-val"></strong></span><input id="pj-h" type="range" min="0" max="30" step="0.5" value="0" oninput="pjRun()"></label>
+                        <label class="ly-label">Astre <select id="pj-astre" onchange="pjRun()"><option>Terre</option><option>Lune</option><option>Mars</option><option>Jupiter</option></select></label>
+                    </div>
+                    <div class="py-actions"><button class="py-btn run" onclick="pjLaunch()">🚀 Lancer</button><button class="py-btn" onclick="pjKeep()">📌 Garder cette trajectoire</button><button class="py-btn" onclick="pjClear()">Effacer les traces</button></div>
+                    <div id="pj-plot"></div>
+                    <label class="ly-label">Instant <input id="pj-t" type="range" min="0" max="1" step="0.01" value="0" oninput="pjScrub(this.value)"><span id="pj-t-val" class="ly-help"></span></label>
+                </div>
+                <div id="pj-info"></div>
+            </div>
+        </div>
+
+        <div id="view-tool-oscillo" class="view container">
+            <div class="btn-back" onclick="navigateTo('view-outils')">← Retour Outils</div>
+            <h2 class="view-title">Oscilloscope</h2>
+            <div class="ly-wrap">
+                <div class="os-layout">
+                    <div class="ly-card"><div id="os-screen"></div></div>
+                    <div class="ly-card">
+                        <h4>Générateur</h4>
+                        <div id="os-f-row"><label class="ly-label"><span>Fréquence : <strong id="os-f-val"></strong></span><input id="os-f" type="range" min="20" max="2000" step="5" value="250" oninput="osRun()"></label>
+                        <label class="ly-label"><span>Tension maximale : <strong id="os-a-val"></strong></span><input id="os-a" type="range" min="0.5" max="4" step="0.5" value="3" oninput="osRun()"></label>
+                        <label class="ly-label">Forme <select id="os-shape" onchange="osRun()"><option value="sine">Sinusoïdale</option><option value="square">Carrée</option><option value="tri">Triangulaire</option></select></label></div>
+                        <h4>Réglages de l'oscilloscope</h4>
+                        <label class="ly-label"><span>Base de temps : <strong id="os-tb-val"></strong></span><input id="os-tb" type="range" min="0" max="7" step="1" value="3" oninput="osRun()"></label>
+                        <label class="ly-label"><span>Sensibilité verticale : <strong id="os-sv-val"></strong></span><input id="os-sv" type="range" min="0" max="3" step="1" value="1" oninput="osRun()"></label>
+                        <div class="py-actions"><button id="os-play" class="py-btn" onclick="osSound()">🔊 Écouter</button><button class="py-btn run" onclick="osQuiz()">🎯 Exercice de mesure</button></div>
+                    </div>
+                </div>
+                <div id="os-info"></div>
             </div>
         </div>
 
