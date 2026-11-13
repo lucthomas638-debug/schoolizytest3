@@ -501,11 +501,35 @@ async function loadChapters() {
         chaptersCache.set(key, chapters);
     }
 
-    renderChaptersGrid(chapters);
+    // Sujets mixtes (exercices multi-chapitres, rangés en chapitre 0) : seulement en mode Exercices
+    let mixedCount = 0;
+    if (state.currentMode === 'exercise') {
+        if (!mixedCache.has(key)) {
+            const { count } = await sb
+                .from('exercises')
+                .select('id', { count: 'exact', head: true })
+                .eq('class_id', state.currentClassCode.trim())
+                .eq('subject_id', normalizeSubject(state.currentSubject))
+                .eq('chapter_number', 0);
+            mixedCache.set(key, count || 0);
+        }
+        mixedCount = mixedCache.get(key);
+    }
+
+    renderChaptersGrid(chapters, mixedCount);
+}
+
+const mixedCache = new Map();
+// Nom des sujets mixtes selon la classe
+function mixedLabel() {
+    const c = (state.currentClassCode || '').trim().toLowerCase();
+    if (c === 'terminale') return { title: 'Sujets type bac', sub: 'Problèmes qui mélangent plusieurs chapitres, comme à l\'épreuve du bac.' };
+    if (c === '3eme') return { title: 'Sujets type brevet', sub: 'Problèmes qui mélangent plusieurs chapitres, comme au brevet.' };
+    return { title: 'Sujets mixtes', sub: 'Problèmes de synthèse qui mélangent plusieurs chapitres de l\'année.' };
 }
 
 // Étape 4 : Afficher les tuiles des chapitres
-function renderChaptersGrid(chaptersList) {
+function renderChaptersGrid(chaptersList, mixedCount = 0) {
     const grid = document.getElementById('chapters-grid');
     const quizBar = document.getElementById('quiz-options-bar');
     if (!grid) return;
@@ -517,6 +541,19 @@ function renderChaptersGrid(chaptersList) {
     }
 
     const fragment = document.createDocumentFragment();
+    if (mixedCount > 0 && state.currentMode === 'exercise') {
+        const m = mixedLabel();
+        const card = document.createElement('div');
+        card.className = 'card chapter-card-interactive mixte-card';
+        card.dataset.chapterId = 0;
+        card.innerHTML = `
+            <p style="color:var(--brand-school); font-size:0.75rem; font-weight:700; text-transform:uppercase; margin:0 0 8px 0; letter-spacing:1px;">
+                🧩 Plusieurs chapitres · ${mixedCount} sujets
+            </p>
+            <h3 style="margin:0; font-size:1.1rem; line-height:1.3; color:var(--text-dark);">${m.title}</h3>`;
+        card.onclick = () => openExercises(0);
+        fragment.appendChild(card);
+    }
     chaptersList.forEach(l => {
         const title = l.title || extractTitle(l.content, "Chapitre " + l.chapter_number);
 
@@ -1248,6 +1285,13 @@ async function openExercises(chapterNum) {
     }
 
     container.innerHTML = '<p style="text-align:center; padding:20px;">Chargement des exercices...</p>';
+    const titleEl = document.getElementById('exercise-view-title');
+    const subEl = document.getElementById('exercise-view-sub');
+    const filterEl = document.getElementById('exercise-filter');
+    if (filterEl) filterEl.innerHTML = '';
+    const mixed = Number(chapterNum) === 0;
+    if (titleEl) titleEl.textContent = mixed ? '🧩 ' + mixedLabel().title : 'Exercices';
+    if (subEl) { subEl.hidden = !mixed; subEl.textContent = mixed ? mixedLabel().sub : ''; }
 
     // 1. Récupération Supabase
     const { data, error } = await sb
@@ -1258,16 +1302,39 @@ async function openExercises(chapterNum) {
         .eq('chapter_number', chapterNum);
 
     if (error || !data || data.length === 0) {
-        container.innerHTML = `<p style="text-align:center; padding:20px;">Pas d'exercices disponibles pour le chapitre ${chapterNum}.</p>`;
+        container.innerHTML = `<p style="text-align:center; padding:20px;">Pas d'exercices disponibles pour ${mixed ? 'le moment' : 'le chapitre ' + chapterNum}.</p>`;
         return;
     }
 
+    // Du plus facile au plus difficile (à difficulté égale, ordre d'ajout)
+    data.sort((a, b) => (a.difficulty - b.difficulty) || ((a.id || 0) - (b.id || 0)));
+
     container.innerHTML = ''; // On vide le message de chargement
+
+    // Filtre par difficulté (seulement s'il y a plusieurs niveaux)
+    const levels = [...new Set(data.map(e => e.difficulty))].sort();
+    if (filterEl && levels.length > 1) {
+        const mk = (lvl, label, n) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.level = lvl;
+            b.setAttribute('aria-pressed', lvl === 'all' ? 'true' : 'false');
+            b.innerHTML = `${label}<small>${n}</small>`;
+            b.onclick = () => {
+                filterEl.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+                container.querySelectorAll('.exercise-card').forEach(c => { c.hidden = lvl !== 'all' && c.dataset.level !== String(lvl); });
+            };
+            return b;
+        };
+        filterEl.appendChild(mk('all', 'Tous', data.length));
+        levels.forEach(l => filterEl.appendChild(mk(l, '★'.repeat(l), data.filter(e => e.difficulty === l).length)));
+    }
 
     // 2. Affichage avec ton design favori
     data.forEach((ex, idx) => {
         const card = document.createElement('div');
         card.className = 'exercise-card';
+        card.dataset.level = ex.difficulty;
         
         const corrId = `corr-final-${chapterNum}-${idx}`;
         
@@ -1286,6 +1353,7 @@ async function openExercises(chapterNum) {
                 </div>
             </div>
 
+            ${ex.title ? `<div class="exercise-title">${ex.title}</div>` : ''}
             <div class="exercise-body" style="color: black !important; margin-bottom: 1rem;">
                 ${ex.enunciated}
             </div>

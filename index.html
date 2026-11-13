@@ -1584,6 +1584,17 @@
                 align-items: center;
             }
 
+            .ex-filter { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:0 auto 1.5rem; max-width:800px; }
+            .ex-filter:empty { display:none; }
+            .exercise-card[hidden] { display:none !important; }
+            .ex-filter button { border:2px solid var(--brand-school); background:white; color:var(--brand-school); border-radius:20px; padding:6px 14px; font-weight:700; font-size:.9rem; cursor:pointer; font-family:inherit; }
+            .ex-filter button[aria-pressed="true"] { background:var(--brand-school); color:white; }
+            .ex-filter button small { font-weight:600; opacity:.75; margin-left:4px; }
+            .ex-sub { text-align:center; color:#666; margin:-0.5rem auto 1.2rem; max-width:700px; }
+            .exercise-header { flex-wrap:wrap; gap:8px; }
+            .exercise-badge, .estimated-time { white-space:nowrap; }
+            .exercise-title { font-size:1.05rem; font-weight:700; color:var(--text-dark); margin:-0.6rem 0 1rem; }
+            .mixte-card { border:2px dashed var(--brand-school) !important; background:linear-gradient(135deg,#f6f1ff,#fff7ec) !important; }
             .difficulty-stars {
                 color: var(--brand-school);
                 font-size: 1.2rem;
@@ -4950,7 +4961,9 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
         
         <div id="view-final-exercises" class="view container">
             <div class="btn-back" onclick="navigateTo('view-chapters')">← Retour aux chapitres</div>
-            <h2 class="view-title">Exercices</h2>
+            <h2 class="view-title" id="exercise-view-title">Exercices</h2>
+            <p id="exercise-view-sub" class="ex-sub" hidden></p>
+            <div id="exercise-filter" class="ex-filter" role="group" aria-label="Filtrer par difficulté"></div>
             <div id="final-exercise-list">
                 </div>
         </div>
