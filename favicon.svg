@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a6fe3"/><stop offset="1" stop-color="#6f43bd"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="url(#f)"/><g transform="translate(256 256) scale(0.9) translate(-256 -256)">
-<path d="M343 246C326 216 294 203 257 203C208 203 174 226 174 262C174 338 344 300 344 376C344 416 306 440 256 440C212 440 180 423 164 392" fill="none" stroke="#fff" stroke-width="58" stroke-linecap="round"/>
-<g transform="rotate(-9 256 140)">
-<path d="M178 142V186C178 216 334 216 334 186V142Z" fill="#e39a3d"/>
-<path d="M256 62L410 130L256 198L102 130Z" fill="#f5bf78" stroke="#f5bf78" stroke-width="14" stroke-linejoin="round"/>
-<path d="M256 130L388 141V212" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="388" cy="224" r="17" fill="#FFD700"/>
-</g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="170" y1="100" x2="340" y2="420"><stop offset=".08" stop-color="#8459cf"/><stop offset=".55" stop-color="#c983b4"/><stop offset="1" stop-color="#f7b45c"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="#fff"/><path transform="translate(256 261) scale(1) translate(-255 -261)" d="M352 178C334 142 298 124 254 124C198 124 160 152 160 194C160 284 356 234 356 326C356 372 314 398 256 398C206 398 170 378 152 342" fill="none" stroke="url(#g)" stroke-width="68" stroke-linecap="round"/></svg>
