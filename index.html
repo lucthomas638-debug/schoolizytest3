@@ -1012,18 +1012,16 @@
 
         /* --- INTERACTIONS & COULEURS --- */
         
-        .pomodoro-wrapper:hover,
-        .pomodoro-wrapper.open,
-        .pomodoro-wrapper.running {
+        /* « open » est posé par script.js : survol à la souris, appui au doigt.
+           Le minuteur peut tourner fermé : l'icône bat pour le rappeler. */
+        .pomodoro-wrapper.open {
             background: #fffcf5; /* Fond Orange Clair */
             border-color: var(--brand-school); /* Bord Violet */
             box-shadow: 0 4px 15px rgba(132, 89, 207, 0.15);
             padding-right: 15px;
         }
 
-        .pomodoro-wrapper:hover .pomo-details,
-        .pomodoro-wrapper.open .pomo-details,
-        .pomodoro-wrapper.running .pomo-details {
+        .pomodoro-wrapper.open .pomo-details {
             max-width: 200px;
             opacity: 1;
             margin-left: 10px;
@@ -2750,7 +2748,7 @@ header.menu-open #nav-burger span:nth-child(3) { transform: translateY(-6.5px) r
 @media (max-width: 1100px) {
     /* Pomodoro : sur téléphone et tablette, les commandes s'ouvrent dans une bulle sous l'icône
        au lieu d'élargir la barre (qui poussait le menu hors de l'écran) */
-    .pomodoro-wrapper, .pomodoro-wrapper:hover, .pomodoro-wrapper.open, .pomodoro-wrapper.running {
+    .pomodoro-wrapper, .pomodoro-wrapper.open {
         overflow: visible; padding: 5px; background: transparent; border-color: transparent; box-shadow: none;
     }
     .pomodoro-wrapper .pomo-details {
@@ -2760,9 +2758,11 @@ header.menu-open #nav-burger span:nth-child(3) { transform: translateY(-6.5px) r
         box-shadow: 0 6px 18px rgba(132, 89, 207, 0.2);
         visibility: hidden; transition: opacity 0.2s, visibility 0.2s;
     }
-    .pomodoro-wrapper:hover .pomo-details, .pomodoro-wrapper.open .pomo-details, .pomodoro-wrapper.running .pomo-details {
+    .pomodoro-wrapper.open .pomo-details {
         max-width: none; margin-left: 0; visibility: visible;
     }
+    /* Pont invisible : la souris peut aller de l'icône aux boutons sans que ça se ferme */
+    .pomodoro-wrapper .pomo-details::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 14px; }
     
 }
 @media (max-width: 420px) {
@@ -3832,7 +3832,7 @@ body.math-kb-open #floating-calc-btn { display: none !important; }
             
             <div class="pomodoro-wrapper" id="pomo-container">
                 <!-- Sur téléphone (pas de survol), un appui sur l'icône ouvre le minuteur -->
-                <span class="pomo-icon" onclick="this.parentElement.classList.toggle('open')" title="Minuteur Pomodoro (25 min)">⏱️</span>
+                <span class="pomo-icon" title="Minuteur Pomodoro (25 min)">⏱️</span>
                 
             <div class="pomo-details">
                 <span id="pomo-timer">25:00</span>

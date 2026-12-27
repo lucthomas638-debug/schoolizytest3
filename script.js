@@ -1778,6 +1778,18 @@ function togglePomodoro() {
             }
         }
         
+        // Ouverture / fermeture : au survol avec une souris, à l'appui au doigt.
+        // Fait ici et pas avec :hover, car un écran tactile garde le survol « collé » après un appui.
+        // Le script est en defer : le minuteur existe déjà dans la page.
+        {
+            const box = document.getElementById('pomo-container');
+            let touch = false; // dernier contact : doigt ou souris
+            box.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') box.classList.add('open'); });
+            box.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') box.classList.remove('open'); });
+            box.addEventListener('pointerdown', e => { touch = e.pointerType === 'touch'; });
+            box.querySelector('.pomo-icon').addEventListener('click', () => { if (touch) box.classList.toggle('open'); });
+        }
+
         // Pensez aussi à mettre à jour le bouton Reset pour qu'il remette l'icone Play
         function resetPomodoro() {
             clearInterval(pomoInterval);
