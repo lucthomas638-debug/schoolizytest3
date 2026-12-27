@@ -1836,11 +1836,39 @@ async function openRecitation(chapterNum) {
     navigateTo('view-recite');
 }
 
+// Les cartes mélangent du texte et des formules entre $…$. On les affiche telles quelles :
+// avant, tout était remis entre $…$ (formules cassées, phrases sans espaces).
+function reciteHTML(str) {
+    // « a<b » ne doit pas être pris pour une balise ; les vraies balises simples restent
+    return String(str || '').replace(/<(?!\/?(?:sub|sup|b|i|em|strong|br)\s*\/?>)/gi, '&lt;');
+}
+// Réponse tapée par l'élève : une phrase reste une phrase (le clavier maths y met des « \, »
+// à la place des espaces), une vraie formule est affichée comme une formule
+function reciteTyped(raw) {
+    const body = raw.trim().replace(/^\$|\$$/g, '').trim();
+    const plain = body.replace(/\\text\{([^{}]*)\}/g, '$1').replace(/\\[, ]/g, ' ').replace(/\s+/g, ' ').trim();
+    return /[\\^_]/.test(plain) ? `$${body}$` : plain;
+}
+// Réponses possibles séparées par | (sauf dans une formule : $|u_n|$ n'est pas un séparateur)
+function reciteAnswers(back) {
+    return (String(back || '').match(/(?:\$[^$]*\$|[^|])+/g) || ['']).map(a => a.trim());
+}
+// Forme comparable : sans $, espaces, commandes de mise en forme ni accolades inutiles
+function reciteNormalize(str) {
+    return String(str || '').toLowerCase()
+        .replace(/\\(?:left|right|displaystyle|text|mathrm)(?![a-z])/g, '')
+        .replace(/\\dfrac/g, '\\frac').replace(/\\leqslant/g, '\\le').replace(/\\geqslant/g, '\\ge')
+        .replace(/\\(?:leq)(?![a-z])/g, '\\le').replace(/\\(?:geq)(?![a-z])/g, '\\ge')
+        .replace(/\\[,;:! ]/g, '').replace(/[$\s\\{}]/g, '').replace(/’/g, "'").replace(/\.$/, '');
+}
+
 // 2. Charger une question
 function loadReciteQuestion() {
     const q = reciteChapterData[reciteIndex];
     currentReciteQuestion = q;
-    document.getElementById('recite-question').innerText = q.front;
+    const questionEl = document.getElementById('recite-question');
+    questionEl.innerHTML = reciteHTML(q.front);
+    typeset(questionEl); // sans ça, « $q^n$ » s'affichait en code brut
     
     const mf = document.getElementById('math-input');
     if (mf) {
@@ -1921,13 +1949,9 @@ function checkReciteAnswer() {
     // ON RÉCUPÈRE LE TEXTE AVANT TOUTE AUTRE CHOSE
     const userAnsRaw = mf ? mf.getValue() : ""; 
     
-    const userAnsClean = userAnsRaw.toLowerCase().replace(/\\\,/g, '').replace(/\s+/g, '').replace(/\\/g, '').trim();
-    const possibleAnswers = currentReciteQuestion.back.split('|');
-
-    const isCorrect = possibleAnswers.some(answer => {
-        const cleanPossible = answer.toLowerCase().replace(/\\\,/g, '').replace(/\s+/g, '').replace(/\\/g, '').trim();
-        return userAnsClean === cleanPossible;
-    });
+    const userAnsClean = reciteNormalize(userAnsRaw);
+    const possibleAnswers = reciteAnswers(currentReciteQuestion.back);
+    const isCorrect = userAnsClean !== '' && possibleAnswers.some(answer => reciteNormalize(answer) === userAnsClean);
 
     if (isSpeedRun) {
         // ON POUSSE DANS L'HISTORIQUE IMMÉDIATEMENT
@@ -1962,7 +1986,7 @@ function checkReciteAnswer() {
             document.getElementById('feedback-text').innerHTML = "Faux... 🤔";
             const corrArea = document.getElementById('correction-area');
             corrArea.style.display = 'block';
-            corrArea.innerHTML = `Attendu : $${possibleAnswers[0]}$`;
+            corrArea.innerHTML = `Attendu : ${reciteHTML(possibleAnswers[0])}`;
             typeset(corrArea);
             // Le bouton "J'avais raison" existait dans le HTML mais n'était jamais affiché
             $('btn-force-correct').style.display = 'flex';
@@ -2020,12 +2044,12 @@ function showReciteResults() {
                 const color = item.isCorrect ? '#27ae60' : '#e74c3c';
                 const icon = item.isCorrect ? '✅' : '❌';
                 const bg = item.isCorrect ? '#f9fffb' : '#fff9f9';
-                const cleanAns = escapeHTML(item.userAns.replace(/\\/g, ''));
-                const cleanExp = item.expected.replace(/\\/g, '');
+                const cleanAns = escapeHTML(reciteTyped(item.userAns));
+                const cleanExp = reciteHTML(item.expected);
 
                 html += `
                     <div style="background:${bg}; margin-bottom:8px; padding:10px; border-radius:10px; border-left: 4px solid ${color}; border-top: 1px solid #eee; border-right: 1px solid #eee; border-bottom: 1px solid #eee;">
-                        <div style="font-weight:700; font-size:0.85rem; color:#333;">${i+1}. ${item.q}</div>
+                        <div style="font-weight:700; font-size:0.85rem; color:#333;">${i+1}. ${reciteHTML(item.q)}</div>
                         <div style="color:${color}; font-size:0.85rem; font-weight:600;">${icon} Toi : ${cleanAns}</div>
                         ${!item.isCorrect ? `<div style="color:#666; font-size:0.75rem; font-style:italic;">Attendu : ${cleanExp}</div>` : ''}
                     </div>`;
@@ -2173,6 +2197,7 @@ function openPdfModal(pdfUrl, title) {
     
     titleSpan.innerText = title;
     viewer.src = pdfUrl; // On charge l'URL du PDF
+    document.getElementById('pdf-open').href = pdfUrl; // ouverture dans la visionneuse du téléphone
     modal.style.display = 'flex';
 }
 
@@ -2190,6 +2215,21 @@ function closePdfModal() {
 document.addEventListener('DOMContentLoaded', () => {
     const searchInput = document.getElementById('site-search');
     if (searchInput) searchInput.addEventListener('input', performSearch);
+
+    // Clavier mathématique : on le signale au CSS et on garde la question visible au-dessus
+    if (window.mathVirtualKeyboard) {
+        const syncKeyboard = () => {
+            const open = window.mathVirtualKeyboard.visible;
+            if (open === document.body.classList.contains('math-kb-open')) return;
+            document.body.classList.toggle('math-kb-open', open);
+            if (open && currentView === 'view-recite' && window.innerHeight <= 520) {
+                setTimeout(() => $('recite-question').scrollIntoView({ block: 'start' }), 350);
+            }
+        };
+        // L'événement part parfois avant la mise à jour de « visible » : on relit juste après
+        ['geometrychange', 'virtual-keyboard-toggle'].forEach(ev =>
+            window.mathVirtualKeyboard.addEventListener(ev, () => setTimeout(syncKeyboard, 0)));
+    }
 
     const mf = document.getElementById('math-input');
     if (mf) {
