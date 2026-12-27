@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Schoolizy",
+  "short_name": "Schoolizy",
+  "description": "Cours, fiches, quiz, flashcards et outils pour réviser du CP au Master.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F9F9FB",
+  "theme_color": "#8459cf",
+  "categories": ["education"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
