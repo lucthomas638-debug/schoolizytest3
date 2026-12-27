@@ -42,6 +42,7 @@
     <script src="outils-lycee.js" defer></script>
     <script src="outils-maths.js" defer></script>
     <script src="outils-pc.js" defer></script>
+    <script src="confort.js" defer></script>
 
 <style>
         /* --- VARIABLES --- */
@@ -3602,7 +3603,6 @@ math-field#func-field::part(virtual-keyboard-toggle), math-field#func-field::par
 }
 .ly-wrap [hidden] { display: none !important; }
 #ci-svg, .op-scroll { overflow-x: auto; }
-@media (max-width: 600px) { .ci-svg { min-width: 520px; } .op-svg { min-width: 600px; } }
 
 /* --- Bêta : bandeau et avis --- */
 .beta-banner { display: flex; align-items: center; gap: 10px; justify-content: center; background: #fff8e6; border-bottom: 1px solid #f5d98b; color: #6b5200; font-size: .9rem; padding: 8px 14px; text-align: center; }
@@ -3788,8 +3788,8 @@ body.math-kb-open #floating-calc-btn { display: none !important; }
 
 /* Schémas plus larges que l'écran : une ombre montre qu'on peut faire glisser */
 @media (max-width: 600px) {
-    #ci-svg, .op-scroll { box-shadow: inset -14px 0 12px -12px rgba(132, 89, 207, 0.45); border-radius: 10px; }
-    #ci-svg::after, .op-scroll::after { content: "↔ Fais glisser le schéma avec le doigt"; display: block; position: sticky; left: 0; text-align: center; font-size: 0.8rem; color: #777; padding: 6px 0; }
+    #ci-svg.is-wide { box-shadow: inset -14px 0 12px -12px rgba(132, 89, 207, 0.45); border-radius: 10px; }
+    #ci-svg.is-wide::after { content: "↔ Fais glisser le schéma avec le doigt"; display: block; position: sticky; left: 0; text-align: center; font-size: 0.8rem; color: #777; padding: 6px 0; }
 }
 #lesson-container svg, #fiche-content svg { max-width: 100% !important; } /* certains schémas fixent leur largeur en px */
 @media (max-width: 420px) { .filters-row { flex-direction: column; } }
@@ -3811,6 +3811,212 @@ body.math-kb-open #floating-calc-btn { display: none !important; }
     #view-tool-avancement input, #view-tool-circuit input, #py-code, .py-lines { font-size: 16px; }
     .btn-back { min-height: 44px; }
     .beta-x { min-width: 40px; min-height: 40px; }
+}
+
+/* =============================================================================
+   COURS ET OUTILS SUR PETIT ÉCRAN (scripts : confort.js)
+   Principe : tout reste là, mais plus facile à atteindre et à lire. Rien n'est coupé.
+   ============================================================================= */
+#lesson-nav, .tools-search { display: none; }
+[hidden].card, .tools-grid[hidden], .tools-section[hidden], .figure-zoom[hidden] { display: none !important; }
+#tools-none { text-align: center; color: #777; padding: 2rem 1rem; }
+
+/* Objectifs repliables */
+.lesson-goals { background: #f8f9fb; border: 1px solid #e9e6f3; border-radius: 12px; margin: 1.2rem 0; padding: 0 1rem; }
+.lesson-goals summary { cursor: pointer; font-weight: 700; padding: 0.8rem 0; color: #4a3a7a; }
+.lesson-goals[open] { padding-bottom: 0.8rem; }
+
+/* Fin de cours */
+.lesson-end { background: #fff; border-radius: 15px; box-shadow: 0 5px 25px rgba(0,0,0,0.05); padding: 1.5rem; text-align: center; }
+.lesson-end h3 { color: var(--brand-school); margin-bottom: 1rem; }
+.le-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.le-actions button { border: 2px solid #e6e1f2; background: #fff; border-radius: 14px; padding: 12px 6px; font: inherit; font-weight: 700; color: #444; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.le-actions button:hover { border-color: var(--brand-school); }
+.le-actions span { font-size: 1.5rem; }
+.le-links { display: flex; gap: 10px; margin-top: 12px; }
+.le-link { flex: 1 1 0; min-width: 0; border: none; background: #f6f2fd; border-radius: 14px; padding: 12px 14px; font: inherit; text-align: left; cursor: pointer; color: #2d2d3a; }
+.le-link.next { text-align: right; background: var(--brand-school); color: #fff; }
+.le-link small { display: block; opacity: .8; margin-bottom: 2px; }
+.le-link span { font-weight: 700; }
+
+/* Schéma en grand */
+.figure-zoom { position: fixed; inset: 0; z-index: 20000; background: #fff; display: flex; flex-direction: column; }
+.fz-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; color: #777; font-size: .9rem; border-bottom: 1px solid #eee; }
+.fz-bar button { width: 44px; height: 44px; border: none; background: #f6f2fd; border-radius: 50%; font-size: 1.2rem; color: var(--brand-school); cursor: pointer; }
+.fz-body { flex: 1; overflow: auto; display: flex; padding: 16px; }
+.fz-body svg { margin: auto; flex: none; width: max(100%, 640px) !important; max-width: none !important; height: auto !important; }
+
+@media (max-width: 1100px) {
+    /* --- En-tête de page : flèche et titre sur la même ligne --- */
+    .btn-back:has(+ h2.view-title), .btn-back:has(+ .eq-header-flex) { float: left; width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0; font-size: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; position: relative; z-index: 2; }
+    .btn-back:has(+ h2.view-title)::before, .btn-back:has(+ .eq-header-flex)::before { content: "←"; font-size: 1.25rem; }
+    .btn-back + h2.view-title { min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 50px; border-bottom: none; margin-bottom: 1rem; }
+
+    @media (min-width: 769px) { .btn-back + h2.view-title, .eq-header-flex h2.view-title { font-size: 1.8rem; -webkit-text-stroke-width: 1.5px; } }
+
+    /* --- Cours --- */
+    .lesson-container { padding: 1.75rem; }
+    #view-lesson > .btn-back { display: none; }
+    #lesson-nav { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 50; background: rgba(249, 249, 251, .97); margin: 0 0 12px; padding: 8px 0; }
+    #lesson-nav .ln-back { flex: none; width: 44px; height: 44px; border: none; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.08); font-size: 1.25rem; font-weight: 700; color: #2d2d3a; cursor: pointer; }
+    #lesson-nav-list { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; padding: 2px; }
+    #lesson-nav-list::-webkit-scrollbar { display: none; }
+    #lesson-nav-list button { flex: none; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 38px; padding: 0 14px; border: 1px solid #e3dcf5; border-radius: 999px; background: #fff; color: #5b3fa0; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+    #lesson-nav-list button.active { background: var(--brand-school); border-color: var(--brand-school); color: #fff; }
+    #lesson-nav.no-toc #lesson-nav-list { display: none; }
+    .ln-track { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #ece7f8; border-radius: 2px; overflow: hidden; }
+    #lesson-progress { display: block; height: 100%; width: 0; background: var(--brand-izy); }
+    #lesson-container h2 { scroll-margin-top: 72px; }
+    #lesson-container figure svg, #fiche-content figure svg { cursor: zoom-in; }
+    #lesson-container figure, #fiche-content figure { position: relative; }
+    #lesson-container figure:has(> svg)::after { content: "🔍 Toucher pour agrandir"; display: block; font-size: .78rem; color: #8a7bb5; margin-top: 6px; }
+    .table-hint { text-align: center; font-size: .82rem !important; color: #777 !important; margin: 4px 0 14px; }
+    .math-wide { box-shadow: inset -10px 0 8px -8px rgba(132, 89, 207, .55); }
+    table.is-wide { box-shadow: inset -14px 0 12px -12px rgba(132, 89, 207, .45); }
+
+    /* --- Boîte à outils --- */
+    .tools-search { display: block; position: sticky; top: 0; z-index: 20; background: var(--bg-light); padding: 6px 0 10px; }
+    .tools-search input { width: 100%; box-sizing: border-box; height: 48px; border: 2px solid #e3dcf5; border-radius: 999px; padding: 0 18px; font: inherit; font-size: 1rem; background: #fff; outline: none; }
+    .tools-search input:focus { border-color: var(--brand-school); }
+    .tools-section { margin: 14px auto 8px; font-size: 1.05rem; }
+    .tools-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 0; }
+    .tools-grid .card { height: auto; min-height: 64px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; justify-items: start; text-align: left; gap: 1px 10px; padding: 9px 10px; border-radius: 14px; }
+    .tools-grid .card span { font-size: 1.6rem !important; margin: 0; grid-row: 1 / 3; align-self: center; }
+    .tools-grid .card h3 { font-size: .97rem; line-height: 1.2; margin: 0; width: auto; min-width: 0; align-self: end; }
+    .tools-grid .card p { font-size: .76rem; line-height: 1.25; color: #6d6880; opacity: 1; }
+
+    /* --- Tous les outils --- */
+    .ly-wrap ol, .ly-wrap ul { padding-left: 1.4em; }
+    .ly-wrap mjx-container { max-width: 100%; }
+    .tit-layout, .mol-wrap .mol-main-layout { align-items: start; }
+}
+
+@media (pointer: coarse) {
+    .view input[type=range] { height: 36px; } /* plus facile à attraper au doigt */
+    .geo-bar .mode-btn, .tracer-chip, .st-tab, .sim-exp { min-height: 40px; }
+}
+
+@media (max-width: 768px) {
+    /* --- Cours : du texte, pas de décor --- */
+    .btn-back + h2.view-title { font-size: 1.3rem; text-transform: none; letter-spacing: 0; -webkit-text-stroke-width: 0; text-shadow: none; color: var(--brand-school); }
+    .btn-back + .eq-header-flex h2.view-title { font-size: 1.2rem; text-transform: none; letter-spacing: 0; -webkit-text-stroke-width: 0; text-shadow: none; color: var(--brand-school); padding-left: 52px; min-height: 44px; display: flex; align-items: center; }
+    .lesson-container { padding: 1rem 0.9rem; margin-bottom: 1rem; }
+    .lesson-container h1 { font-size: 1.4rem; margin-bottom: 1rem; padding-bottom: 0.6rem; }
+    #lesson-container h2, #fiche-content h2 { font-size: 1.22rem !important; text-align: left !important; margin: 1.8rem 0 0.8rem !important; text-decoration: none !important; padding-left: 10px; border-left: 4px solid var(--brand-izy); line-height: 1.3; }
+    #fiche-header h1 { font-size: 1.4rem !important; }
+    .lesson-container .definition, .lesson-container .propriete, .lesson-container .formule-box { padding: 0.85rem 0.8rem; margin: 0.9rem 0; border-left-width: 4px; }
+    .lesson-container .label { font-size: 0.82rem; }
+    .lesson-container figure { margin: 6px -4px !important; }
+    .cp-table th, .cp-table td { padding: 6px 7px; font-size: .95rem; }
+    .lesson-end { padding: 1.1rem 0.9rem; }
+    .le-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .le-actions button { flex-direction: row; justify-content: center; }
+    .le-links { flex-direction: column-reverse; }
+    .le-link, .le-link.next { text-align: left; }
+
+    .tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    /* --- Outils : exemples sur une ligne qui défile, champs alignés, bouton pleine largeur --- */
+    .tracer-examples, #view-tool-geo .geo-bar:first-child, .calcul-content .cm-levels { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 28px; }
+    .tracer-examples::-webkit-scrollbar, .geo-bar::-webkit-scrollbar { display: none; }
+    .converter-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; margin-bottom: 12px; }
+    .converter-tabs .conv-tab { padding: 8px 4px; font-size: .8rem; min-height: 44px; }
+    .tracer-chip, .geo-preset { flex: none !important; white-space: nowrap; }
+    .py-top > .tracer-examples { width: 100%; min-width: 0; }
+    .ly-card { padding: 14px; margin-bottom: 12px; min-width: 0; }
+    .var-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .var-row .var-f, .var-row .py-btn, .var-row .ly-help { grid-column: 1 / -1; }
+    .var-row .st-input, .var-row select { width: 100%; box-sizing: border-box; min-width: 0; }
+    .py-btn.run { min-height: 48px; }
+    .py-actions .py-btn { flex: 1 1 auto; }
+    .py-actions .py-btn.run { flex-basis: 100%; }
+    .py-btn small { display: none; }
+    .py-editor { height: 220px; }
+    .py-out { min-height: 80px; }
+    .st-tabs { gap: 6px; }
+    .st-tab { padding: 9px 13px; }
+    .st-grid { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
+    .st-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .st-kpi { padding: 10px 6px; }
+    .sim-exps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sim-exp { padding: 9px 6px; }
+
+    /* Résultat ou dessin d'abord, réglages ensuite */
+    .mol-wrap .mol-main-layout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+    .mol-wrap .result-box { order: -1; min-height: 0; padding: 14px; }
+    .mol-wrap .mol-keyboard { width: 100%; max-width: none; box-sizing: border-box; }
+    .tit-layout { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+    .tit-main { display: contents; }
+    .tit-chart { order: -1; }
+    .tit-controls { display: flex; flex-direction: column; }
+    .tit-controls label:has(#tit-slider) { order: -2; }
+    .tit-beaker { order: -1; margin-bottom: 14px; }
+    #view-tool-projectile .ly-card:first-child { display: flex; flex-direction: column; }
+    #pj-plot { order: -3; }
+    #view-tool-projectile .ly-label:has(#pj-t) { order: -2; }
+    #view-tool-projectile .py-actions { order: -1; }
+    #view-tool-projectile .py-actions .py-btn:not(.run) { flex: 1 1 0; padding: 9px 6px; font-size: .9rem; }
+    .tr-layout { gap: 0; }
+    .tr-layout > .ly-card:last-child { order: -1; padding: 6px; }
+    #tr-fig svg { max-height: 230px; }
+    .tr-inputs { grid-template-columns: 1fr 1fr; }
+    .tr-inputs .st-input { width: 100%; box-sizing: border-box; }
+    .op-sliders { gap: 4px; }
+
+    /* Repère : les outils au-dessus du dessin */
+    #view-tool-repere .tool-layout { flex-direction: column; gap: 10px; }
+    #view-tool-repere .tool-controls { display: contents; }
+    #view-tool-repere .tool-controls h3, #view-tool-repere .rep-options > span { display: none; }
+    #view-tool-repere .toolbar { order: -2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    #view-tool-repere .rep-instruction { order: -1; margin: 0; }
+    #view-tool-repere .rep-instruction:has(p:empty) { display: none; }
+    #view-tool-repere .rep-canvas-wrap { max-width: none; flex: none; align-self: stretch; }
+
+    /* Géométrie */
+    .geo-lbl { display: none; }
+    #view-tool-geo .geo-bar:nth-child(2) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #view-tool-geo .geo-bar:nth-child(2) .mode-btn { padding: 6px 2px; font-size: .78rem; flex-direction: column; gap: 0; }
+    .geo-svg .geo-name { font-size: 26px; } .geo-svg .geo-len { font-size: 21px; }
+
+    /* Convertisseur : valeur et unité côte à côte */
+    .converter-card { padding: 14px; }
+    .converter-card .conv-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .converter-card .conv-row > * { width: 100%; box-sizing: border-box; margin: 0; }
+    .converter-card .conv-equal { font-size: 1.4rem; margin: 4px 0; line-height: 1; }
+
+    /* Équations : l'équation de départ est déjà écrite juste dessous */
+    .eq-history > .eq-start:only-child { display: none; }
+    .eq-header-flex { padding-bottom: 0; margin-bottom: 1rem; border-bottom: none; gap: 8px; justify-content: center; }
+    .eq-progress-badge { font-size: .85rem; padding: 4px 10px; }
+    .eq-level { padding: 6px 10px; }
+    .eq-action-box { padding: 1.1rem 0.9rem; }
+
+    /* Tableau périodique : la fiche de l'élément reste visible pendant qu'on fait défiler */
+    #periodic-details { position: sticky; top: 0; z-index: 10; padding: 10px 12px; min-height: 0; margin-bottom: 10px; }
+
+    /* Tableau d'avancement : la première colonne reste en place */
+    .av-table th:first-child, .av-table td:first-child { position: sticky; left: 0; background: #fff; z-index: 1; }
+    .av-table th, .av-table td { padding: 7px 6px; font-size: .85rem; }
+
+    /* Traceur */
+    .tracer-canvas, .rep-canvas-wrap { padding: 8px; }
+    .tracer-panel { padding: 14px; min-width: 0; }
+
+    /* Schémas : entiers, plus besoin de les faire glisser */
+    .op-svg { min-width: 0; }
+    .op-svg text { font-size: 17px; }
+    .ci-svg text { font-size: 12.5px; }
+    /* Zones qui défilent sur le côté : une ombre apparaît tant qu'il reste quelque chose à voir */
+    .var-table-wrap, .su-table, .av-scroll, .conv-table-wrap, .mol-table-wrap, .geo-thales { background: linear-gradient(90deg, #fff 30%, transparent) left / 30px 100% no-repeat local, linear-gradient(270deg, #fff 30%, transparent) right / 30px 100% no-repeat local, linear-gradient(90deg, rgba(132,89,207,.35), transparent) left / 12px 100% no-repeat scroll, linear-gradient(270deg, rgba(132,89,207,.35), transparent) right / 12px 100% no-repeat scroll; }
+}
+
+/* Téléphone couché : le dessin à gauche, les réglages à droite */
+@media (max-height: 520px) and (min-width: 600px) {
+    .tracer-layout, .os-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    .tracer-layout > .tracer-canvas, .os-layout > .ly-card:first-child { position: sticky; top: 8px; align-self: start; }
+    #lesson-container h2 { font-size: 1.3rem !important; margin: 1.4rem 0 .8rem !important; }
+    .lesson-container { padding: 1rem 1.2rem; }
+    .lesson-container h1 { font-size: 1.4rem; margin-bottom: .8rem; padding-bottom: .5rem; }
 }
 </style>
 
@@ -4110,7 +4316,9 @@ body.math-kb-open #floating-calc-btn { display: none !important; }
             <div class="btn-back" onclick="navigateTo('view-home')">← Retour Accueil</div>
             <h2 class="view-title">Boîte à Outils</h2>
             
-            <h3 class="tools-section">➗ Mathématiques</h3>
+            <div class="tools-search"><input type="search" id="tools-q" placeholder="🔎 Cherche un outil" autocomplete="off" oninput="filterTools(this.value)" aria-label="Chercher un outil"></div>
+    <p id="tools-none" hidden>Aucun outil trouvé. Essaie un autre mot.</p>
+    <h3 class="tools-section">➗ Mathématiques</h3>
             <div class="tools-grid">
                 <div class="card purple" onclick="initGraph(); navigateTo('view-tool-graph')">
                     <span style="font-size:3rem;">📉</span>
@@ -4515,7 +4723,7 @@ body.math-kb-open #floating-calc-btn { display: none !important; }
             <h2 class="view-title">Simulateur de circuits</h2>
             <div class="ly-wrap">
                 <div class="st-tabs"><button class="st-tab ci-mode active" data-m="serie" onclick="ciMode('serie')">En série</button><button class="st-tab ci-mode" data-m="deriv" onclick="ciMode('deriv')">En dérivation</button></div>
-                <div class="ly-card"><div id="ci-svg"></div><p class="ly-help">Clique sur un interrupteur pour l'ouvrir ou le fermer. Les lampes brillent plus ou moins selon la puissance reçue.</p></div>
+                <div class="ly-card"><div id="ci-svg"></div><p class="ly-help">Touche un interrupteur pour l'ouvrir ou le fermer. Les lampes brillent plus ou moins selon la puissance reçue.</p></div>
                 <div class="ci-layout"><div class="ly-card" id="ci-controls"></div><div class="ly-card" id="ci-laws"></div></div>
             </div>
         </div>
@@ -5133,9 +5341,15 @@ body.math-kb-open #floating-calc-btn { display: none !important; }
         
         <div id="view-lesson" class="view container">
             <div class="btn-back" onclick="navigateTo('view-chapters')">← Retour aux chapitres</div>
-            <div id="lesson-container" class="lesson-container">
+            <nav id="lesson-nav" aria-label="Sommaire du cours">
+        <button type="button" class="ln-back" onclick="navigateTo('view-chapters')" aria-label="Retour aux chapitres">←</button>
+        <div id="lesson-nav-list"></div>
+        <span class="ln-track"><span id="lesson-progress"></span></span>
+    </nav>
+    <div id="lesson-container" class="lesson-container">
                 <!-- Contenu HTML -->
             </div>
+    <div id="lesson-end" class="lesson-end"></div>
         </div>
 
         <!-- VUE 7 : QUIZ -->
@@ -5198,7 +5412,12 @@ body.math-kb-open #floating-calc-btn { display: none !important; }
         </div>
     </div>
 
-    <div id="pdf-modal" class="pdf-modal">
+    <div id="figure-zoom" class="figure-zoom" role="dialog" aria-label="Schéma agrandi" hidden>
+    <div class="fz-bar"><span>Fais glisser pour explorer</span><button type="button" onclick="closeFigure()" aria-label="Fermer">✕</button></div>
+    <div class="fz-body"></div>
+</div>
+
+<div id="pdf-modal" class="pdf-modal">
     <div class="pdf-modal-content">
         <div class="pdf-modal-header">
             <span id="pdf-title">Sujet d'Annales</span>

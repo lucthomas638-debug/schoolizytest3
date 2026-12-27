@@ -99,7 +99,8 @@ function ciRender(rebuildControls = true) {
             svg += ciAmmeter(x, yB - 34, r.branchI[b], `I${'₁₂₃'[b]}`);
         });
     }
-    $('ci-svg').innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="ly-svg ci-svg" role="img" aria-label="schéma du circuit">${svg}</svg>`;
+    $('ci-svg').innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="ly-svg ci-svg" style="min-width:${Math.min(760, Math.round(W * 0.7))}px" role="img" aria-label="schéma du circuit">${svg}</svg>`;
+    requestAnimationFrame(() => $('ci-svg').classList.toggle('is-wide', $('ci-svg').scrollWidth > $('ci-svg').clientWidth + 4));
     // Lois vérifiées
     let laws = '';
     if (r.short) laws = `<p class="ci-warn">⚠️ <strong>Court-circuit</strong> : une branche sans aucun récepteur relie directement les bornes du générateur. Le courant serait énorme : danger !</p>`;
@@ -279,7 +280,13 @@ function opRun() {
         else s += `<text x="${W - 10}" y="22" font-size="12" text-anchor="end" fill="#8459cf">image hors du cadre</text>`;
         nature = `Image <strong>${virt ? 'virtuelle' : 'réelle'}</strong> (${virt ? 'du même côté que l\'objet : on la voit à travers la lentille, comme avec une loupe' : 'on peut la recueillir sur un écran'}), <strong>${g > 0 ? 'droite' : 'renversée'}</strong>, <strong>${Math.abs(g) > 1 ? 'agrandie' : Math.abs(g) < 1 ? 'réduite' : 'de même taille'}</strong>.`;
     }
-    $('op-svg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+    // Petit écran : on cadre sur l'objet, les foyers et l'image au lieu de montrer toute la règle.
+    // Le cadrage ne change pas pendant qu'on fait glisser l'objet.
+    if (!OP.drag) {
+        const far = Math.max(Math.abs(OA), f, Math.abs(OAp) < 34 ? Math.abs(OAp) : 0) + 3;
+        OP.R = window.innerWidth > 768 ? 33 : far <= 14 ? 14 : far <= 20 ? 20 : 33;
+    }
+    $('op-svg').setAttribute('viewBox', `${cx - OP.R * k} 0 ${2 * OP.R * k} ${H}`);
     $('op-svg').innerHTML = s;
     $('op-info').innerHTML = `<div class="st-grid"><div class="st-kpi"><span>$\\overline{OA}$</span><b>${frNum(OA, 1)} cm</b></div><div class="st-kpi hl"><span>$\\overline{OA'}$</span><b>${atF ? '∞' : frNum(OAp, 2) + ' cm'}</b></div><div class="st-kpi"><span>Grandissement γ</span><b>${atF ? '∞' : frNum(g, 2)}</b></div><div class="st-kpi"><span>$\\overline{A'B'}$</span><b>${atF ? '∞' : frNum(ApBp, 2) + ' cm'}</b></div></div>
         <div class="st-card"><h4>Image obtenue</h4><p>${nature}</p>${atF ? '' : `<p>Relation de conjugaison : $\\dfrac{1}{\\overline{OA'}} = \\dfrac{1}{f'} + \\dfrac{1}{\\overline{OA}} = \\dfrac{1}{${mTex(f)}} + \\dfrac{1}{${mTex(OA)}}$ donc $\\overline{OA'} \\approx ${mTex(OAp, 2)}$ cm.</p><p>Grandissement : $\\gamma = \\dfrac{\\overline{OA'}}{\\overline{OA}} \\approx ${mTex(g, 2)}$.</p>`}

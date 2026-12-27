@@ -56,6 +56,7 @@ function typeset(elements) {
     const ready = (MathJax.startup && MathJax.startup.promise) || Promise.resolve();
     return ready
         .then(() => { if (MathJax.typesetClear) MathJax.typesetClear(els); return MathJax.typesetPromise(els); })
+        .then(() => { if (window.fitMath) els.forEach(fitMath); }) // formules trop larges : confort.js
         .catch(err => console.warn('MathJax :', err));
 }
 
@@ -864,8 +865,8 @@ async function displayLesson(num) {
         // 3. Si ce n'est pas un PDF, on l'affiche comme du texte normal
         const lessonBox = $('lesson-container');
         lessonBox.innerHTML = content;
-        typeset(lessonBox);
         navigateTo('view-lesson');
+        typeset(enhanceLesson(lessonBox)).then(() => markWideTables(lessonBox));
     }
 }
 

@@ -507,7 +507,7 @@ function varTableSvg(cols, segs, f) {
             g += `<path d="M${xb} ${yb} L${(xb - 9 * Math.cos(ang - 0.4)).toFixed(1)} ${(yb - 9 * Math.sin(ang - 0.4)).toFixed(1)} L${(xb - 9 * Math.cos(ang + 0.4)).toFixed(1)} ${(yb - 9 * Math.sin(ang + 0.4)).toFixed(1)}Z" fill="#8459cf"/>`;
         }
     });
-    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="var-svg" role="img" aria-label="Tableau de variations">${g}</svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:100%;max-width:${W}px;min-width:${Math.round(W * 0.7)}px;height:auto" class="var-svg" role="img" aria-label="Tableau de variations">${g}</svg>`;
 }
 
 /* =============================================================================
