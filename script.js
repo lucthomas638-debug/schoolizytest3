@@ -1081,6 +1081,12 @@ function finishQuiz(chapterNum) {
             });
             
             card.appendChild(optionsBox);
+            if (q.explanation) {
+                const why = document.createElement('div');
+                why.className = 'quiz-why';
+                why.innerHTML = '💡 ' + q.explanation;
+                card.appendChild(why);
+            }
             container.appendChild(card);
         }
     });
