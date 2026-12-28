@@ -1732,6 +1732,10 @@
     transform: rotateY(180deg);
 }
 
+/* La carte grandit avec son texte, recto comme verso */
+.flashcard-inner { display: grid; }
+.flashcard-front, .flashcard-back { position: relative; grid-area: 1 / 1; min-width: 0; }
+
 /* 5. Éléments internes (Icône et Étiquettes) */
 .flashcard-front::after {
     content: "🔄";

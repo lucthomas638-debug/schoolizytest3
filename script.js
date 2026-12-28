@@ -1859,7 +1859,8 @@ async function openRecitation(chapterNum) {
 // avant, tout était remis entre $…$ (formules cassées, phrases sans espaces).
 function reciteHTML(str) {
     // « a<b » ne doit pas être pris pour une balise ; les vraies balises simples restent
-    return String(str || '').replace(/<(?!\/?(?:sub|sup|b|i|em|strong|br)\s*\/?>)/gi, '&lt;');
+    // (les horloges, figures et fractions des petites classes aussi)
+    return String(str || '').replace(/<(?!\/?(?:sub|sup|b|i|em|strong|br|code|(?:span|svg|g|circle|line|rect|polygon|path|text)(?:\s[^<>]*="[^<>]*)?)\s*\/?>)/gi, '&lt;');
 }
 // Réponse tapée par l'élève : une phrase reste une phrase (le clavier maths y met des « \, »
 // à la place des espaces), une vraie formule est affichée comme une formule
